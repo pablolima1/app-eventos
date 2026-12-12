@@ -1,0 +1,127 @@
+# Plano do Projeto: App de Eventos (nome provisório)
+
+> Última atualização: 08/12/2026
+> Cidade piloto: **Pedro Leopoldo (RMBH)**, com expansão gradual para outras cidades.
+
+## 1. A ideia
+
+Um app voltado para o celular que mostra **os eventos da cidade** (data, local, atrações) e funciona como uma **rede social de presença**:
+
+- A pessoa sinaliza que **vai** a um evento, de forma **anônima** (só gênero e faixa etária entram nas estatísticas) ou **aberta** (perfil visível).
+- Outras pessoas podem curtir e interagir com essa sinalização.
+- Com isso, todo mundo sabe **qual evento vai estar mais cheio** e qual é o perfil do público, e pode descobrir se alguém do seu interesse vai estar lá.
+- **Monetização:** bares, locais e produtores pagam para divulgar e se destacar.
+
+## 2. Stack decidida
+
+| Camada | Agora (MVP / validação) | Depois (app nativo) |
+|---|---|---|
+| Backend / API | **Laravel 13** + Sanctum (API `/api/v1`) | O mesmo, sem reescrever |
+| Painel administrativo | Laravel + React + **Inertia** (a partir do boilerplate) | Continua igual |
+| App do usuário | **React + TypeScript como PWA** (Vite, vite-plugin-pwa, TanStack Query) | **React Native com Expo** |
+| Banco | **MySQL 8.4** (com índice espacial para a busca por distância) | O mesmo |
+| Infra inicial | VPS (Hetzner/DigitalOcean) + Forge, ou Laravel Cloud | Escala horizontal |
+
+**Por que Laravel também para escalar:** Octane, Filas + Horizon, Redis, Reverb (tempo real), réplicas de leitura e API stateless atrás de um load balancer. Se um ponto específico virar gargalo, extraímos só aquele serviço.
+
+### Estrutura de pastas
+```
+app-eventos/
+├── backend/    → Laravel (API do app + painel administrativo com Inertia)
+├── frontend/   → PWA React do usuário final (consome /api/v1)
+└── docs/       → planejamento e decisões
+```
+No futuro entra `mobile/` (Expo), reaproveitando tipos, clientes da API e lógica do `frontend/`.
+
+**Por que separar backend e frontend:** o PWA precisa consumir a API exatamente como o app nativo vai consumir. Isso garante que a migração para React Native seja só trocar a camada visual. Além disso, o PWA pode ser publicado como site estático (CDN), separado do servidor.
+
+### Regras de arquitetura (desde o dia 1)
+1. `cidade_id` (ou região) nas tabelas principais, para a expansão.
+2. API **stateless** com tokens do Sanctum. Nada de sessão no app do usuário.
+3. API **versionada** (`/api/v1`).
+4. Arquivos no **S3 ou Cloudflare R2**, nunca no disco do servidor.
+5. Tudo que for lento vai para **fila** (e-mails, notificações, imagens).
+6. Regras de negócio em **Actions/Services**, fora dos controllers.
+
+## 3. ⚠️ Alertas
+
+### Login com Instagram não é viável
+A Meta desligou a Instagram Basic Display API (dez/2024). A API atual só aceita contas comerciais ou de criador.
+**Solução:** login com **Google, Apple ou telefone** (SMS/WhatsApp), e campo **@ do Instagram** no perfil com o botão "ver Instagram". O telefone ajuda contra contas falsas.
+
+### Segurança e privacidade (LGPD)
+Mostrar onde uma pessoa vai estar, numa cidade pequena, abre espaço para perseguição e assédio. Regras:
+- **Presença anônima é o padrão.** Na presença aberta, a pessoa escolhe quem vê: todos, quem ela segue ou conexões mútuas.
+- **Anonimato real:** o perfil do público (gênero e faixa etária) só aparece a partir de **N confirmações (ex.: 10)**, sempre em **faixas** (18–24, 25–34...), nunca idade exata.
+- **Bloquear e ocultar** a presença para usuários específicos.
+- **Somente maiores de 18 anos.**
+- **Denúncia e moderação** desde o MVP.
+- **Interesse só aparece se for mútuo** (Match de rolê).
+
+### Push no iPhone (limitação do PWA)
+O push no iOS só funciona se o usuário adicionar o app à tela inicial. Incentivar com tutorial e usar e-mail/WhatsApp como reserva. Se o engajamento depender muito disso, é motivo para antecipar o app nativo.
+
+## 4. Funcionalidades sugeridas
+
+### Núcleo
+- **Termômetro do evento** ("vai estar cheio"), com base em confirmações, check-ins e histórico do local. **É o principal diferencial.**
+- **Vou / Talvez / Estou aqui** (check-in por geolocalização com o app aberto): "32 pessoas aqui agora".
+- **Perfil do público agregado:** "60% mulheres, maioria entre 25 e 34 anos".
+- **Filtros:** Hoje, Fim de semana, Gratuito, Estilo musical, Perto de mim.
+
+### Social
+- **Match de rolê:** marcar discretamente interesse em encontrar alguém. Só avisa se for mútuo.
+- **Rolês com amigos:** grupo com votação entre eventos.
+- **Seguir pessoas e locais**, respeitando a privacidade de cada um.
+- **Depois do evento:** nota (som, lotação, preço, fila) e fotos, que viram a reputação do local.
+
+### Crescimento
+- **Compartilhar no Story:** imagem gerada com "Eu vou! 🎉 [evento] · 47 confirmados" e link (Web Share API). **Principal motor de crescimento.**
+- **Link do evento abre sem login.** O login só é pedido para confirmar presença.
+- **Convidar amigos** pelo WhatsApp.
+
+### Lembretes
+- "Seu evento começa em 2h" e "Seus amigos confirmaram presença no evento X".
+
+## 5. Monetização
+
+| Fonte | Como funciona |
+|---|---|
+| Plano para estabelecimentos | Perfil verificado, eventos ilimitados, fotos, cardápio, reservas |
+| Destaque pago | Topo de "Hoje", banner, notificação para seguidores do local |
+| Painel de dados para o local | Perfil de público (gênero, idade, cidade de origem), algo que os locais não têm hoje |
+| Lista VIP / cupons | O local paga por pessoa que usou o cupom |
+| Venda de ingressos | Taxa por ingresso (fase 2, Pix via Mercado Pago/Asaas) |
+| Promoters e produtores | Plano próprio para quem organiza em vários locais |
+
+**Estratégia:** nos primeiros meses é grátis para os locais. Primeiro usuários, depois cobrança, já com dados de audiência na mão.
+
+## 6. O maior risco: começar vazio
+
+1. **Cadastrar os eventos manualmente no início** (agenda tirada do Instagram dos bares de Pedro Leopoldo, Lagoa Santa, Matozinhos e Confins). O painel precisa tornar isso **muito rápido**.
+2. **Parceria com 5 a 10 locais** antes do lançamento.
+3. **Termômetro funcionando com poucos dados:** histórico do local + interesse ("120 pessoas viram este evento").
+4. **Lançar num fim de semana forte** (festa da cidade, feriado, evento grande).
+
+## 7. Escopo do MVP
+
+**Entra:**
+- [ ] Lista de eventos (Hoje e Próximos) + página do evento (atrações, local, mapa)
+- [ ] Login com Google ou telefone, perfil com @ do Instagram, gênero e faixa etária
+- [ ] Vou / Talvez (anônimo ou público)
+- [ ] Termômetro e perfil do público agregado
+- [ ] Compartilhar no Story
+- [ ] Painel administrativo: cidades, locais, eventos, atrações, moderação e denúncias
+- [ ] Termos de uso e política de privacidade (LGPD)
+
+**Fica para depois:** Match de rolê, check-in no local, grupos de amigos, avaliações, painel dos locais, cupons e ingressos.
+
+**Pergunta que o MVP precisa responder:** as pessoas usam o app para decidir aonde ir?
+
+## 8. Próximos passos
+
+1. [ ] Definir o nome do app (a pasta `app-eventos` é provisória)
+2. [x] Modelagem do banco: cidades, locais, eventos, atrações, presenças, seguidores, bloqueios, denúncias → [`MODELAGEM.md`](MODELAGEM.md)
+3. [ ] Criar o `backend/` a partir do boilerplate (Laravel 13 + React), com MySQL 8.4
+4. [ ] Criar o `frontend/` (React + TS + Vite + PWA)
+5. [ ] Docker Compose na raiz para subir tudo junto
