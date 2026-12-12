@@ -122,6 +122,6 @@ O push no iOS só funciona se o usuário adicionar o app à tela inicial. Incent
 
 1. [ ] Definir o nome do app (a pasta `app-eventos` é provisória)
 2. [x] Modelagem do banco: cidades, locais, eventos, atrações, presenças, seguidores, bloqueios, denúncias → [`MODELAGEM.md`](MODELAGEM.md)
-3. [ ] Criar o `backend/` a partir do boilerplate (Laravel 13 + React), com MySQL 8.4
+3. [x] Criar o `backend/` a partir do boilerplate (Laravel 13 + React), com MySQL 8.4
 4. [ ] Criar o `frontend/` (React + TS + Vite + PWA)
-5. [ ] Docker Compose na raiz para subir tudo junto
+5. [x] Docker Compose na raiz para subir tudo junto (o `frontend/` entra quando for criado)

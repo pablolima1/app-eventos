@@ -1,0 +1,41 @@
+# Ambiente de desenvolvimento local (rode os comandos na raiz do repositório).
+#   docker compose up -d          → sobe o backend (http://localhost:8092) + MySQL
+#   docker compose exec app bash  → shell com php, composer, node e npm (pasta backend/)
+services:
+    app:
+        build:
+            context: backend/docker
+        image: app-eventos-dev:latest
+        container_name: app-eventos-app
+        working_dir: /var/www
+        command: composer run dev
+        environment:
+            VITE_IN_DOCKER: '1'
+            VITE_PORT: '5175'
+            SERVER_HOST: 0.0.0.0
+        ports:
+            - '8092:8000'
+            - '5175:5175'
+        volumes:
+            - ./backend:/var/www
+        depends_on:
+            mysql:
+                condition: service_healthy
+
+    mysql:
+        image: mysql:8.4
+        container_name: app-eventos-mysql
+        environment:
+            MYSQL_ROOT_PASSWORD: root
+            MYSQL_DATABASE: app_eventos
+        ports:
+            - '33072:3306'
+        volumes:
+            - mysql-data:/var/lib/mysql
+        healthcheck:
+            test: ['CMD', 'mysqladmin', 'ping', '-h', '127.0.0.1', '-proot']
+            interval: 5s
+            retries: 20
+
+volumes:
+    mysql-data:

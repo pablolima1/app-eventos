@@ -9,3 +9,14 @@ App de eventos da cidade, com rede social de presença. Cidade piloto: Pedro Leo
 | `docs/` | Planejamento e decisões (comece por [`docs/PLANO.md`](docs/PLANO.md)) |
 
 Abra esta pasta raiz no VS Code para trabalhar no backend e no frontend ao mesmo tempo.
+
+## Subir o ambiente
+
+O `compose.yaml` fica aqui na raiz. Na primeira vez, siga o setup em [`backend/README.md`](backend/README.md). Depois:
+
+```bash
+docker compose up -d
+```
+
+- Painel administrativo: http://localhost:8092
+- MySQL: `localhost:33072` (usuário `root`, senha `root`, banco `app_eventos`)
