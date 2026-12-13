@@ -6,9 +6,11 @@ namespace App\Services;
 
 use App\Data\AgendaFiltrosData;
 use App\Data\PerfilPublicoData;
+use App\Models\Categoria;
 use App\Models\Cidade;
 use App\Models\Evento;
 use App\Repositories\Contracts\AgendaRepositoryInterface;
+use App\Repositories\Contracts\CategoriaRepositoryInterface;
 use App\Repositories\Contracts\CidadeRepositoryInterface;
 use App\Support\Coordenadas;
 use App\Support\JanelaAgenda;
@@ -25,6 +27,7 @@ final class AgendaService
     public function __construct(
         private readonly AgendaRepositoryInterface $agendaRepository,
         private readonly CidadeRepositoryInterface $cidadeRepository,
+        private readonly CategoriaRepositoryInterface $categoriaRepository,
     ) {}
 
     /**
@@ -33,6 +36,14 @@ final class AgendaService
     public function cidades(): Collection
     {
         return $this->cidadeRepository->allActive();
+    }
+
+    /**
+     * @return Collection<int, Categoria>
+     */
+    public function categorias(): Collection
+    {
+        return $this->categoriaRepository->allOrderedByName();
     }
 
     /**

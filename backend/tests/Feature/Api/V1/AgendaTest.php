@@ -61,6 +61,24 @@ it('lista só as cidades ativas', function () {
         ->assertJsonCount(1);
 });
 
+it('lista os estilos em ordem alfabética', function () {
+    Categoria::factory()->create(['nome' => 'Samba', 'slug' => 'samba']);
+    Categoria::factory()->create(['nome' => 'Forró', 'slug' => 'forro']);
+
+    $this->getJson(route('api.v1.categorias.index'))
+        ->assertOk()
+        ->assertJsonPath('*.slug', ['forro', 'samba']);
+});
+
+it('libera o PWA no CORS e bloqueia outras origens', function () {
+    $this->getJson(route('api.v1.cidades.index'), ['Origin' => 'http://localhost:5176'])
+        ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5176');
+
+    // Com uma origem só, o cabeçalho sempre traz a origem liberada; o navegador recusa as outras.
+    expect($this->getJson(route('api.v1.cidades.index'), ['Origin' => 'https://outro-site.com'])
+        ->headers->get('Access-Control-Allow-Origin'))->not->toBe('https://outro-site.com');
+});
+
 describe('agenda', function () {
     it('abre sem login e mostra só eventos publicados de locais e cidades ativos', function () {
         [, $local] = pedroLeopoldo();
