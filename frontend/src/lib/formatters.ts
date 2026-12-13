@@ -203,3 +203,16 @@ export function pessoas(quantidade: number, verbo: 'vai' | 'talvez'): string {
 function capitalizar(texto: string): string {
     return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
+
+/** Valor digitado em reais ("20", "20,50", "1.234,50") em centavos. Null se não for um valor válido. */
+export function reaisParaCentavos(texto: string): number | null {
+    const limpo = texto.replace(/[R$\s]/g, '').replace(/\./g, '');
+
+    if (!/^\d+(,\d{1,2})?$/.test(limpo)) {
+        return null;
+    }
+
+    const [inteiro, decimal = ''] = limpo.split(',');
+
+    return Number(inteiro) * 100 + Number(decimal.padEnd(2, '0'));
+}

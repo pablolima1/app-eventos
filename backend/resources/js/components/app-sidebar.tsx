@@ -3,6 +3,7 @@ import {
     Building2,
     CalendarDays,
     Flag,
+    Inbox,
     LayoutGrid,
     MapPin,
     Mic2,
@@ -11,6 +12,7 @@ import EventoController from '@/actions/App/Http/Controllers/EventoController';
 import AtracaoController from '@/actions/App/Http/Controllers/AtracaoController';
 import CidadeController from '@/actions/App/Http/Controllers/CidadeController';
 import DenunciaController from '@/actions/App/Http/Controllers/DenunciaController';
+import SugestaoEventoController from '@/actions/App/Http/Controllers/SugestaoEventoController';
 import LocalController from '@/actions/App/Http/Controllers/LocalController';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -52,6 +54,11 @@ const mainNavItems: NavItem[] = [
         title: 'Cidades',
         href: CidadeController.index(),
         icon: Building2,
+    },
+    {
+        title: 'Sugestões',
+        href: SugestaoEventoController.index(),
+        icon: Inbox,
     },
     {
         title: 'Denúncias',

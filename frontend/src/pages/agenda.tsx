@@ -4,6 +4,7 @@ import {
     ChevronDown,
     LocateFixed,
     MapPin,
+    Megaphone,
     RefreshCw,
     WifiOff,
 } from 'lucide-react';
@@ -297,6 +298,7 @@ export default function AgendaPage() {
                                 Ver os próximos eventos
                             </Botao>
                         )}
+                        <ConviteDivulgar />
                     </EstadoVazio>
                 ) : (
                     <>
@@ -351,6 +353,7 @@ export default function AgendaPage() {
                                 <Girando className="text-muted" />
                             )}
                         </div>
+                        {!agenda.hasNextPage && <ConviteDivulgar />}
                     </>
                 )}
             </main>
@@ -433,5 +436,18 @@ function Chip({
         >
             {children}
         </button>
+    );
+}
+
+/** Convite para bares, produtores e público mandarem eventos que ainda não estão na agenda. */
+function ConviteDivulgar() {
+    return (
+        <Link
+            to={rotas.divulgar}
+            className="mx-2 mb-8 flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-dashed border-border px-4 py-3 text-sm font-medium text-muted active:bg-surface"
+        >
+            <Megaphone className="size-4 shrink-0" />
+            Sabe de um evento que não está aqui? Divulgue
+        </Link>
     );
 }

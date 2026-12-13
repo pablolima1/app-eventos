@@ -347,6 +347,46 @@ token: string,
 novo_usuario: boolean,
 usuario: App.Data.PerfilData,
 };
+export type SugestaoEventoData = {
+id: number,
+cidade: string,
+local_nome: string,
+titulo: string,
+descricao: string | null,
+inicia_em: string,
+termina_em: string | null,
+preco_tipo: App.Enums.PrecoTipo,
+preco_min: number | null,
+link: string | null,
+relacao: App.Enums.RelacaoSugestao,
+relacao_label: string,
+contato_nome: string,
+contato_telefone: string,
+status: App.Enums.StatusSugestao,
+status_label: string,
+evento_id: number | null,
+motivo_recusa: string | null,
+analisada_por: string | null,
+analisada_em: string | null,
+enviada_em: string,
+};
+export type SugestaoEventoFormData = {
+cidade: string,
+local_nome: string,
+titulo: string,
+descricao: string | null,
+inicia_em: string,
+termina_em: string | null,
+preco_tipo: App.Enums.PrecoTipo,
+preco_min: number | null,
+link: string | null,
+relacao: App.Enums.RelacaoSugestao,
+contato_nome: string,
+contato_telefone: string,
+};
+export type SugestaoFiltrosData = {
+status: App.Enums.StatusSugestao,
+};
 export type UserData = {
 id: number,
 name: string,
@@ -366,11 +406,13 @@ export type PapelUsuario = 'usuario' | 'moderador' | 'admin';
 export type PeriodoAgenda = 'hoje' | 'fim_de_semana' | 'proximos';
 export type PrecoTipo = 'gratuito' | 'pago' | 'nao_informado';
 export type ProvedorSocial = 'google' | 'apple';
+export type RelacaoSugestao = 'local' | 'produtor' | 'publico';
 export type SituacaoDenuncia = 'pendentes' | 'resolvidas' | 'descartadas' | 'todas';
 export type SortDirection = 'asc' | 'desc';
 export type StatusDenuncia = 'aberta' | 'em_analise' | 'resolvida' | 'descartada';
 export type StatusEvento = 'rascunho' | 'publicado' | 'cancelado';
 export type StatusPresenca = 'vou' | 'talvez';
+export type StatusSugestao = 'pendente' | 'aprovada' | 'recusada';
 export type StatusUsuario = 'ativo' | 'suspenso' | 'banido';
 export type TipoAcaoModeracao = 'advertencia' | 'suspensao' | 'banimento' | 'remocao_conteudo' | 'reativacao';
 export type TipoAlvoDenuncia = 'user' | 'evento';

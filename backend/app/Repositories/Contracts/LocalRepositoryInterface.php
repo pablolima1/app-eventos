@@ -48,4 +48,9 @@ interface LocalRepositoryInterface
     public function slugExists(int $cidadeId, string $slug, ?int $ignorarId = null): bool;
 
     public function hasUpcomingEvents(Local $local): bool;
+
+    /**
+     * Local da cidade com este nome (sem diferenciar maiúsculas), para ligar uma sugestão a um local já cadastrado.
+     */
+    public function findByNameInCity(int $cidadeId, string $nome): ?Local;
 }

@@ -12,6 +12,7 @@ export const rotas = {
     entrar: (voltar?: string) =>
         voltar ? `/entrar?voltar=${encodeURIComponent(voltar)}` : '/entrar',
     evento: (slug: string) => `/e/${slug}`,
+    divulgar: '/divulgar',
     termos: '/termos',
     privacidade: '/privacidade',
     aceitarTermos: (voltar?: string) =>

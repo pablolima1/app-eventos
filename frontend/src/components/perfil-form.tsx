@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import { Botao } from '@/components/botao';
 import { Campo } from '@/components/campo';
+import { Grupo, Opcao } from '@/components/escolha';
 import { EscolhaVisibilidade } from '@/components/escolha-visibilidade';
 import { ApiError } from '@/lib/api';
 import { useAtualizarPerfil, useCidades } from '@/lib/consultas';
-import { cn, vibrar } from '@/lib/utils';
+import { vibrar } from '@/lib/utils';
 
 const GENEROS: { valor: App.Enums.Genero; rotulo: string }[] = [
     { valor: 'mulher', rotulo: 'Mulher' },
@@ -189,63 +190,5 @@ export function PerfilForm({ perfil, modo, rotuloBotao, onSalvo }: Props) {
                 </Botao>
             </div>
         </form>
-    );
-}
-
-function Grupo({
-    rotulo,
-    dica,
-    erro,
-    children,
-}: {
-    rotulo: string;
-    dica?: string;
-    erro?: string;
-    children: ReactNode;
-}) {
-    return (
-        <fieldset className="space-y-2.5">
-            <legend className="text-sm font-semibold">{rotulo}</legend>
-            {children}
-            {(erro || dica) && (
-                <p
-                    className={cn(
-                        'text-sm',
-                        erro ? 'text-danger' : 'text-muted',
-                    )}
-                >
-                    {erro ?? dica}
-                </p>
-            )}
-        </fieldset>
-    );
-}
-
-function Opcao({
-    ativa,
-    onClick,
-    children,
-}: {
-    ativa: boolean;
-    onClick: () => void;
-    children: string;
-}) {
-    return (
-        <button
-            type="button"
-            aria-pressed={ativa}
-            onClick={() => {
-                vibrar(6);
-                onClick();
-            }}
-            className={cn(
-                'min-h-11 rounded-full border px-4 text-sm font-medium transition-colors',
-                ativa
-                    ? 'border-primary bg-primary/15 text-primary'
-                    : 'border-border active:bg-surface',
-            )}
-        >
-            {children}
-        </button>
     );
 }

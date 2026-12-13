@@ -83,4 +83,12 @@ final class LocalRepository implements LocalRepositoryInterface
             ->where('inicia_em', '>=', now())
             ->exists();
     }
+
+    public function findByNameInCity(int $cidadeId, string $nome): ?Local
+    {
+        return Local::query()
+            ->where('cidade_id', $cidadeId)
+            ->whereRaw('LOWER(nome) = ?', [mb_strtolower(trim($nome))])
+            ->first();
+    }
 }

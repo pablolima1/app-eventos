@@ -86,6 +86,12 @@ export const router = createBrowserRouter([
                 }),
             },
             {
+                path: 'divulgar',
+                lazy: async () => ({
+                    Component: (await import('@/pages/divulgar')).default,
+                }),
+            },
+            {
                 path: 'termos',
                 lazy: async () => ({
                     Component: (await import('@/pages/documento-legal'))

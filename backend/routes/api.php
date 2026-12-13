@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\EventoController;
 use App\Http\Controllers\Api\V1\PerfilController;
 use App\Http\Controllers\Api\V1\PessoaController;
 use App\Http\Controllers\Api\V1\PresencaController;
+use App\Http\Controllers\Api\V1\SugestaoEventoController;
 use App\Http\Middleware\EnsureContaAtiva;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +35,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     // Termos de uso e política de privacidade em vigor.
     Route::get('legal', [DocumentoLegalController::class, 'index'])->name('legal.index');
     Route::get('legal/{tipo}', [DocumentoLegalController::class, 'show'])->name('legal.show');
+    Route::post('sugestoes-evento', [SugestaoEventoController::class, 'store'])->name('sugestoes-evento.store')->middleware('throttle:5,60');
 
     // Login: sem senha, por código no celular ou Google.
     Route::prefix('auth')->name('auth.')->middleware('throttle:login-app')->group(function () {

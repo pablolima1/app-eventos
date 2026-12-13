@@ -3,6 +3,7 @@ import { Check } from 'lucide-react';
 import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import EventoController from '@/actions/App/Http/Controllers/EventoController';
+import SugestaoEventoController from '@/actions/App/Http/Controllers/SugestaoEventoController';
 import { AtracoesPicker } from '@/components/eventos/atracoes-picker';
 import { FormField } from '@/components/form-field';
 import { ImagemUpload } from '@/components/imagem-upload';
@@ -50,6 +51,8 @@ type Props = EventoFormOptions & {
     localId?: number | null;
     /** Capa já salva (edição). */
     capa?: App.Data.ImagemData | null;
+    /** Sugestão do "Divulgue seu evento" que este cadastro aprova. */
+    sugestaoId?: number;
 };
 
 function initialData(
@@ -92,6 +95,7 @@ export function EventoForm({
     precoTipoOptions,
     fonteOptions,
     capa = null,
+    sugestaoId,
 }: Props) {
     const form = useForm<EventoFormData>(initialData(formulario, localId));
     const editando = eventoId !== undefined;
@@ -102,6 +106,7 @@ export function EventoForm({
             ...data,
             continuar,
             ...(editando ? { _method: 'put' } : {}),
+            ...(sugestaoId !== undefined ? { sugestao_id: sugestaoId } : {}),
         }));
         form.post(
             editando
@@ -524,9 +529,17 @@ export function EventoForm({
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <Button variant="outline" asChild>
-                    <Link href={EventoController.index()}>Cancelar</Link>
+                    <Link
+                        href={
+                            sugestaoId !== undefined
+                                ? SugestaoEventoController.show(sugestaoId)
+                                : EventoController.index()
+                        }
+                    >
+                        Cancelar
+                    </Link>
                 </Button>
-                {!editando && (
+                {!editando && sugestaoId === undefined && (
                     <Button
                         type="button"
                         variant="secondary"

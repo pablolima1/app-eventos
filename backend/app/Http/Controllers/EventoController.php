@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Data\EventoData;
 use App\Data\EventoFormData;
 use App\Data\ImagemData;
+use App\Data\SugestaoEventoData;
 use App\Enums\EventoPeriodo;
 use App\Enums\FonteEvento;
 use App\Enums\PrecoTipo;
@@ -17,6 +18,7 @@ use App\Models\Evento;
 use App\Models\User;
 use App\Services\EventoService;
 use App\Services\LocalService;
+use App\Services\SugestaoEventoService;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,6 +35,7 @@ final class EventoController extends Controller
     public function __construct(
         private readonly EventoService $eventoService,
         private readonly LocalService $localService,
+        private readonly SugestaoEventoService $sugestaoService,
     ) {}
 
     public function index(ListEventosRequest $request): Response
@@ -51,21 +54,42 @@ final class EventoController extends Controller
     }
 
     /**
-     * Aceita ?local_id= para já vir com o local escolhido ("Salvar e cadastrar outro").
+     * Aceita ?local_id= para já vir com o local escolhido ("Salvar e cadastrar outro") e ?sugestao= para
+     * aprovar uma sugestão do "Divulgue seu evento", com o formulário já preenchido.
      */
-    public function create(Request $request): Response
+    public function create(Request $request): Response|RedirectResponse
     {
         Gate::authorize('create', Evento::class);
+
+        $sugestao = $request->filled('sugestao') ? $this->sugestaoService->pendente($request->integer('sugestao')) : null;
+
+        if ($request->filled('sugestao') && $sugestao === null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => 'Esta sugestão já foi analisada.']);
+
+            return to_route('sugestoes.index');
+        }
 
         return Inertia::render('eventos/create', [
             ...$this->opcoesDoFormulario(),
             'localId' => $request->integer('local_id') ?: null,
+            'sugestao' => $sugestao !== null ? SugestaoEventoData::fromModel($sugestao) : null,
+            'formulario' => $sugestao !== null ? $this->sugestaoService->formularioDoEvento($sugestao) : null,
         ]);
     }
 
     public function store(EventoRequest $request, #[CurrentUser] User $user): RedirectResponse
     {
         Gate::authorize('create', Evento::class);
+
+        $sugestaoId = $request->sugestaoId();
+
+        if ($sugestaoId !== null) {
+            $this->sugestaoService->aprovar($sugestaoId, $request->toData(), $user, $request->capa());
+
+            Inertia::flash('toast', ['type' => 'success', 'message' => 'Evento cadastrado e sugestão aprovada.']);
+
+            return to_route('sugestoes.index');
+        }
 
         $evento = $this->eventoService->criar($request->toData(), $user, $request->capa());
 

@@ -8,6 +8,7 @@ import {
     hora,
     mascaraCelular,
     preco,
+    reaisParaCentavos,
 } from '@/lib/formatters';
 
 // Quarta-feira, 13/01/2027, 15h em Brasília.
@@ -97,4 +98,18 @@ it('aplica a máscara de celular, aceitando o 55 colado', () => {
     expect(mascaraCelular('319876')).toBe('(31) 9876');
     expect(mascaraCelular('31987654321')).toBe('(31) 98765-4321');
     expect(mascaraCelular('+55 31 98765-4321')).toBe('(31) 98765-4321');
+});
+
+describe('reaisParaCentavos', () => {
+    it('converte o valor digitado em centavos', () => {
+        expect(reaisParaCentavos('20')).toBe(2000);
+        expect(reaisParaCentavos('20,5')).toBe(2050);
+        expect(reaisParaCentavos('R$ 1.234,50')).toBe(123450);
+    });
+
+    it('recusa o que não é valor', () => {
+        expect(reaisParaCentavos('')).toBeNull();
+        expect(reaisParaCentavos('vinte')).toBeNull();
+        expect(reaisParaCentavos('20,555')).toBeNull();
+    });
 });

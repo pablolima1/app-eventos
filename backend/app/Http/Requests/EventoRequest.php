@@ -58,6 +58,7 @@ final class EventoRequest extends FormRequest
             'atracao_ids.*' => ['integer', 'distinct', Rule::exists('atracoes', 'id')->withoutTrashed()],
             'capa' => ['nullable', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(15 * 1024)->dimensions(Rule::dimensions()->minWidth(600))],
             'remover_capa' => ['boolean'],
+            'sugestao_id' => ['nullable', 'integer'],
         ];
     }
 
@@ -84,7 +85,15 @@ final class EventoRequest extends FormRequest
 
     public function toData(): EventoFormData
     {
-        return EventoFormData::from($this->validated());
+        return EventoFormData::from($this->safe()->except(['capa', 'remover_capa', 'sugestao_id']));
+    }
+
+    /**
+     * Sugestão do "Divulgue seu evento" que este cadastro aprova (só no cadastro).
+     */
+    public function sugestaoId(): ?int
+    {
+        return $this->filled('sugestao_id') ? $this->integer('sugestao_id') : null;
     }
 
     /**

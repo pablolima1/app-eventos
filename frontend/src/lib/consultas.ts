@@ -296,6 +296,18 @@ export function useDenunciar() {
     });
 }
 
+export function useEnviarSugestao() {
+    return useMutation({
+        mutationFn: (
+            dados: App.Data.SugestaoEventoFormData & { site: string },
+        ) =>
+            api<{ mensagem: string }>('/sugestoes-evento', {
+                method: 'POST',
+                body: dados,
+            }),
+    });
+}
+
 export function usePedirCodigo() {
     return useMutation({
         mutationFn: (telefone: string) =>

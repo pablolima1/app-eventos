@@ -4,6 +4,7 @@ import {
     FileText,
     LogIn,
     LogOut,
+    Megaphone,
     ShieldCheck,
     Trash2,
     Ban,
@@ -97,6 +98,17 @@ export default function PerfilPage() {
                     </Item>
                     <Item icone={Ban} para={rotas.bloqueados}>
                         Bloqueados
+                    </Item>
+                </ul>
+            </section>
+
+            <section className="mt-10">
+                <h2 className="mb-2 text-sm font-semibold text-muted">
+                    Eventos
+                </h2>
+                <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-surface">
+                    <Item icone={Megaphone} para={rotas.divulgar}>
+                        Divulgue seu evento
                     </Item>
                 </ul>
             </section>

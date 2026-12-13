@@ -40,6 +40,8 @@ erDiagram
     denuncias ||--o{ acoes_moderacao : gera
     users ||--o{ contas_sociais : "entra com"
     eventos ||--o{ visualizacoes_evento : recebe
+    cidades ||--o{ sugestoes_evento : recebe
+    sugestoes_evento |o--o| eventos : "vira"
     documentos_legais ||--o{ consentimentos : aceito_em
     users ||--o{ consentimentos : aceita
 ```
@@ -109,6 +111,22 @@ erDiagram
 
 **`categorias`**: estilo musical e tipo de evento (sertanejo, pagode, eletrônica, rock, festa junina...). Colunas `id`, `nome`, `slug`.
 **`evento_categoria`** (pivô): `evento_id`, `categoria_id`, com chave única.
+
+**`sugestoes_evento`**: eventos enviados pelo "Divulgue seu evento" do app (aberto, sem login), à espera da equipe.
+Aprovar abre o cadastro de evento já preenchido; ao salvar, a sugestão vira `aprovada` e guarda o `evento_id`.
+| Coluna | Tipo | Observação |
+|---|---|---|
+| cidade_id | bigint | Só cidades ativas. |
+| local_nome | string | Como a pessoa escreveu. O painel marca o local cadastrado com o mesmo nome, se houver. |
+| titulo, descricao, inicia_em, termina_em | | Como em `eventos`. |
+| preco_tipo, preco_min | | Centavos. |
+| link | string, null | Post do Instagram ou ingresso. Vira o `fonte_url` do evento. |
+| relacao | string | `local`, `produtor`, `publico`. Locais e produtores são candidatos a parceiros. |
+| contato_nome, contato_telefone | string | WhatsApp sem máscara. Só a equipe vê. |
+| enviada_por | bigint, null | Conta logada no app, se havia. |
+| status | string | `pendente`, `aprovada`, `recusada`. |
+| evento_id, motivo_recusa, analisada_por, analisada_em | null | Resultado da análise. |
+| timestamps | | |
 
 ### 3.2 Usuários e autenticação
 
