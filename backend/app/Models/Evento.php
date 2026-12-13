@@ -44,6 +44,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
  * @property CarbonImmutable|null $deleted_at
+ * @property-read Cidade $cidade
+ * @property-read Local $local
  */
 #[Fillable([
     'cidade_id', 'local_id', 'titulo', 'slug', 'descricao', 'inicia_em', 'termina_em', 'preco_tipo', 'preco_min',

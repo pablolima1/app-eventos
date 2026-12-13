@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories\Contracts;
+
+use App\Data\LocalFiltrosData;
+use App\Models\Local;
+use App\Repositories\Eloquent\LocalRepository;
+use Illuminate\Container\Attributes\Bind;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
+
+/**
+ * Acesso a dados de locais. Os Services dependem desta interface, nunca da implementação.
+ */
+#[Bind(LocalRepository::class)]
+interface LocalRepositoryInterface
+{
+    /**
+     * Locais com busca, filtro por cidade, ordenação e paginação (com a cidade e o total de eventos).
+     *
+     * @return LengthAwarePaginator<int, Local>
+     */
+    public function paginate(LocalFiltrosData $filtros, int $perPage): LengthAwarePaginator;
+
+    /**
+     * Todos os locais, com a cidade, ordenados por cidade e nome (para selects).
+     *
+     * @return Collection<int, Local>
+     */
+    public function allWithCidade(): Collection;
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function create(array $attributes): Local;
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    public function update(Local $local, array $attributes): Local;
+
+    public function delete(Local $local): void;
+
+    public function slugExists(int $cidadeId, string $slug, ?int $ignorarId = null): bool;
+
+    public function hasUpcomingEvents(Local $local): bool;
+}

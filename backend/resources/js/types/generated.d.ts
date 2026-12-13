@@ -1,5 +1,45 @@
 declare namespace App {
 namespace Data {
+export type LocalData = {
+id: number,
+cidade_id: number,
+cidade_nome: string,
+nome: string,
+slug: string,
+descricao: string | null,
+cep: string | null,
+logradouro: string | null,
+numero: string | null,
+bairro: string | null,
+latitude: number,
+longitude: number,
+instagram: string | null,
+telefone: string | null,
+parceiro: boolean,
+verificado: boolean,
+eventos_count: number | null,
+};
+export type LocalFiltrosData = {
+busca: string | null,
+cidade_id: number | null,
+ordenar: App.Enums.LocalOrdenacao,
+direcao: App.Enums.SortDirection,
+};
+export type LocalFormData = {
+cidade_id: number,
+nome: string,
+descricao: string | null,
+cep: string | null,
+logradouro: string | null,
+numero: string | null,
+bairro: string | null,
+latitude: number,
+longitude: number,
+instagram: string | null,
+telefone: string | null,
+parceiro: boolean,
+verificado: boolean,
+};
 export type UserData = {
 id: number,
 name: string,
@@ -12,6 +52,7 @@ created_at: string,
 namespace Enums {
 export type FonteEvento = 'manual' | 'instagram' | 'parceiro';
 export type Genero = 'mulher' | 'homem' | 'nao_binario' | 'prefiro_nao_dizer';
+export type LocalOrdenacao = 'nome' | 'created_at';
 export type MotivoDenuncia = 'assedio' | 'perfil_falso' | 'menor_de_idade' | 'conteudo_improprio' | 'spam' | 'outro';
 export type PapelUsuario = 'usuario' | 'moderador' | 'admin';
 export type PrecoTipo = 'gratuito' | 'pago' | 'nao_informado';

@@ -1,0 +1,92 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Data\LocalFiltrosData;
+use App\Data\LocalFormData;
+use App\Models\Cidade;
+use App\Models\Local;
+use App\Repositories\Contracts\CidadeRepositoryInterface;
+use App\Repositories\Contracts\LocalRepositoryInterface;
+use App\Support\Slug;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Regras de negócio de locais.
+ */
+final class LocalService
+{
+    public function __construct(
+        private readonly LocalRepositoryInterface $localRepository,
+        private readonly CidadeRepositoryInterface $cidadeRepository,
+    ) {}
+
+    /**
+     * @return LengthAwarePaginator<int, Local>
+     */
+    public function listar(LocalFiltrosData $filtros): LengthAwarePaginator
+    {
+        return $this->localRepository->paginate($filtros, LocalFiltrosData::POR_PAGINA);
+    }
+
+    /**
+     * Cidades para selects.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public function opcoesDeCidades(): array
+    {
+        return array_values($this->cidadeRepository->allOrderedByName()
+            ->map(fn (Cidade $cidade): array => ['value' => (string) $cidade->id, 'label' => $cidade->nome])
+            ->all());
+    }
+
+    public function criar(LocalFormData $dados): Local
+    {
+        return $this->localRepository->create([
+            ...$dados->toModelAttributes(),
+            'slug' => $this->slugUnico($dados->cidade_id, $dados->nome),
+        ]);
+    }
+
+    /**
+     * O slug fica estável para não quebrar links já compartilhados, exceto se o local mudar de cidade
+     * e o slug já existir lá.
+     */
+    public function atualizar(Local $local, LocalFormData $dados): Local
+    {
+        $atributos = $dados->toModelAttributes();
+
+        if ($dados->cidade_id !== $local->cidade_id
+            && $this->localRepository->slugExists($dados->cidade_id, $local->slug, $local->id)) {
+            $atributos['slug'] = $this->slugUnico($dados->cidade_id, $dados->nome, $local->id);
+        }
+
+        return $this->localRepository->update($local, $atributos);
+    }
+
+    /**
+     * @throws ValidationException quando o local tem eventos publicados ainda por acontecer
+     */
+    public function excluir(Local $local): void
+    {
+        if ($this->localRepository->hasUpcomingEvents($local)) {
+            throw ValidationException::withMessages([
+                'local' => 'Este local tem eventos publicados por acontecer. Cancele ou mova os eventos antes de excluir.',
+            ]);
+        }
+
+        $this->localRepository->delete($local);
+    }
+
+    private function slugUnico(int $cidadeId, string $nome, ?int $ignorarId = null): string
+    {
+        return Slug::unico(
+            $nome,
+            fn (string $slug): bool => $this->localRepository->slugExists($cidadeId, $slug, $ignorarId),
+        );
+    }
+}
