@@ -105,7 +105,8 @@ test('user can delete their account', function () {
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
-    expect($user->fresh())->toBeNull();
+    // Soft delete: a anonimização completa (LGPD) virá com o serviço de exclusão de conta.
+    $this->assertSoftDeleted($user);
 });
 
 test('correct password must be provided to delete account', function () {

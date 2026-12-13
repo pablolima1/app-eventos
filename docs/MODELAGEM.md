@@ -1,6 +1,6 @@
 # Modelagem do Banco
 
-> Última atualização: 12/12/2026 · Status: **proposta para revisão**
+> Última atualização: 12/12/2026 · Status: **implementada** (migrations em `backend/database/migrations`)
 > Banco: **MySQL 8.4 (LTS)** · Referência: [`PLANO.md`](PLANO.md)
 
 ## 1. Convenções
@@ -12,8 +12,10 @@ Seguem as convenções do boilerplate (`~/projetos/boilerplate`):
 - Plurais irregulares pedem `protected $table` no Model: `Local` → `locais` e `Atracao` → `atracoes`. Pivôs também recebem nome explícito.
 - Enums como `string` no banco, com um Enum PHP no código (igual ao `ClienteStatus` do boilerplate). Isso evita migrations para incluir valores novos.
 - **IDs internos** `bigint`. A API **nunca expõe o `id` de usuário**: usa `users.public_id` (ULID), para ninguém enumerar perfis. Eventos, locais, cidades e atrações aparecem na API pelo `slug`.
-- Datas em `timestamp`, sempre gravadas em **UTC**. A conversão para `America/Sao_Paulo` acontece na exibição.
-- Localização em `POINT SRID 4326 NOT NULL` com `SPATIAL INDEX`. O "perto de mim" filtra primeiro por uma caixa ao redor do ponto (`MBRContains`, que usa o índice) e depois calcula a distância real em metros (`ST_Distance_Sphere`).
+- Datas de negócio (`inicia_em`, `termina_em`, `destaque_ate`) em `datetime`, no fuso `America/Sao_Paulo` (padrão do boilerplate). A API envia ISO 8601 com o fuso.
+- Dinheiro em **centavos** (inteiro), como no boilerplate.
+- Localização em `POINT SRID 4326 NOT NULL` com `SPATIAL INDEX`. O "perto de mim" filtra primeiro por uma caixa ao redor do ponto (`MBRContains`, que usa o índice) e depois calcula a distância real em metros (`ST_Distance_Sphere`). Atenção: no SRID 4326 o MySQL lê `POINT(latitude longitude)`, nessa ordem.
+- Os testes também rodam em MySQL (banco `app_eventos_testing`), porque o SQLite não tem índice nem funções espaciais.
 - Soft delete (`deleted_at`) só onde existe valor em recuperar: eventos, locais, atrações e usuários.
 
 ## 2. Diagrama
@@ -80,19 +82,19 @@ erDiagram
 | local_id | bigint | Obrigatório. Evento em praça ou rua → cadastra a praça como local (cadastro rápido no painel). |
 | titulo, slug | string | `slug` único. Usado no link compartilhável. |
 | descricao | text, null | |
-| inicia_em | timestamp | Índice composto `(cidade_id, status, inicia_em)`: é a consulta de "Hoje" e "Próximos". |
-| termina_em | timestamp, null | Sem valor = considera `inicia_em` + 6h. |
+| inicia_em | datetime | Índice composto `(cidade_id, status, inicia_em)`: é a consulta de "Hoje" e "Próximos". |
+| termina_em | datetime, null | Sem valor = considera `inicia_em` + 6h. |
 | preco_tipo | string | `gratuito`, `pago`, `nao_informado`. Alimenta o filtro "Gratuito". |
-| preco_min, preco_max | decimal(8,2), null | |
+| preco_min, preco_max | int, null | Em centavos. |
 | link_ingresso | string, null | |
 | capa_path | string, null | |
 | status | string | `rascunho`, `publicado`, `cancelado`. |
-| destaque_ate | timestamp, null | Destaque (depois, pago). Nulo = sem destaque. |
+| destaque_ate | datetime, null | Destaque (depois, pago). Nulo = sem destaque. |
 | fonte, fonte_url | string, null | `manual`, `instagram`, `parceiro`. De onde veio a agenda (seção 6). |
 | criado_por | bigint, null | `users.id` do admin que cadastrou. |
 | total_vou, total_talvez, total_visualizacoes | int | **Contadores** atualizados em fila. Evitam `COUNT(*)` em toda listagem. |
 | termometro | smallint, null | Nota de 0 a 100, recalculada em fila (ver seção 4). |
-| publicado_em | timestamp, null | |
+| publicado_em | datetime, null | |
 | timestamps, deleted_at | | |
 
 **`atracoes`**: bandas, DJs, artistas. São globais, não pertencem a uma cidade, porque o mesmo artista toca em vários lugares.
@@ -103,7 +105,7 @@ erDiagram
 | instagram, foto_path | string, null | |
 | timestamps, deleted_at | | |
 
-**`evento_atracao`** (pivô): `evento_id`, `atracao_id`, `horario` (timestamp, null), `ordem` (smallint). Chave única `(evento_id, atracao_id)`.
+**`evento_atracao`** (pivô): `evento_id`, `atracao_id`, `horario` (datetime, null), `ordem` (smallint). Chave primária `(evento_id, atracao_id)`.
 
 **`categorias`**: estilo musical e tipo de evento (sertanejo, pagode, eletrônica, rock, festa junina...). Colunas `id`, `nome`, `slug`.
 **`evento_categoria`** (pivô): `evento_id`, `categoria_id`, com chave única.
@@ -119,8 +121,8 @@ erDiagram
 | email | string, null, único | Nulo para quem entrou só por telefone. |
 | telefone | string, null, único | Só dígitos, com DDI. Também ajuda contra contas falsas. |
 | telefone_verificado_em | timestamp, null | |
-| data_nascimento | date | **Nunca sai pela API.** Serve para exigir 18+ e calcular a faixa etária. |
-| genero | string | `mulher`, `homem`, `nao_binario`, `prefiro_nao_dizer`. |
+| data_nascimento | date, null | **Nunca sai pela API.** Serve para exigir 18+ e calcular a faixa etária. Fica nulo até a pessoa completar o cadastro, e é obrigatório para confirmar presença. |
+| genero | string, null | `mulher`, `homem`, `nao_binario`, `prefiro_nao_dizer`. Obrigatório para confirmar presença. |
 | instagram | string, null | Botão "ver Instagram" no perfil. |
 | bio | string(160), null | |
 | avatar_path | string, null | |
