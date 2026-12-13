@@ -168,12 +168,40 @@ longitude: number,
 instagram: string | null,
 verificado: boolean,
 };
+export type PerfilData = {
+public_id: string,
+nome: string,
+email: string | null,
+telefone: string | null,
+data_nascimento: string | null,
+genero: App.Enums.Genero | null,
+instagram: string | null,
+bio: string | null,
+avatar_url: string | null,
+cidade: string | null,
+visibilidade_padrao: App.Enums.Visibilidade,
+perfil_completo: boolean,
+};
+export type PerfilFormData = {
+nome?: string,
+data_nascimento?: string,
+genero?: App.Enums.Genero,
+instagram?: string | null,
+bio?: string | null,
+cidade?: string | null,
+visibilidade_padrao?: App.Enums.Visibilidade,
+};
 export type PerfilPublicoData = {
 disponivel: boolean,
 total: number,
 minimo: number,
 generos: App.Data.GrupoPerfilData[],
 faixas: App.Data.GrupoPerfilData[],
+};
+export type SessaoData = {
+token: string,
+novo_usuario: boolean,
+usuario: App.Data.PerfilData,
 };
 export type UserData = {
 id: number,

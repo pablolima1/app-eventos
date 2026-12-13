@@ -15,7 +15,7 @@ return new class extends Migration
             $table->ulid('public_id')->unique()->after('id')->comment('Identificador exposto na API');
             $table->string('email')->nullable()->change();
             $table->string('password')->nullable()->change();
-            $table->string('telefone', 15)->nullable()->unique()->after('email')->comment('Somente dígitos, com DDI');
+            $table->string('telefone', 15)->nullable()->unique()->after('email')->comment('Somente dígitos: DDD + número');
             $table->timestamp('telefone_verificado_em')->nullable()->after('telefone');
             $table->date('data_nascimento')->nullable()->after('telefone_verificado_em')->comment('Nunca sai pela API');
             $table->string('genero', 20)->nullable()->after('data_nascimento');

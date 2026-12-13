@@ -50,6 +50,9 @@ class AppServiceProvider extends ServiceProvider
             return Limit::perMinute(120)->by($user instanceof User ? "user:{$user->id}" : 'ip:'.$request->ip());
         });
 
+        // Login do app, por IP (os limites por telefone ficam no AuthService).
+        RateLimiter::for('login-app', fn (Request $request): Limit => Limit::perMinute(10)->by('ip:'.$request->ip()));
+
         Gate::define('acessar-painel', fn (User $user): bool => $user->papel->acessaPainel()
             && $user->status === StatusUsuario::Ativo);
     }

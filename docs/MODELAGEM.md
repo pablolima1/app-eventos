@@ -119,7 +119,7 @@ erDiagram
 | public_id | ulid, único | Identificador exposto na API. |
 | name | string | Já existe no boilerplate. |
 | email | string, null, único | Nulo para quem entrou só por telefone. |
-| telefone | string, null, único | Só dígitos, com DDI. Também ajuda contra contas falsas. |
+| telefone | string, null, único | Só dígitos (DDD + número, sem o 55). Também ajuda contra contas falsas. |
 | telefone_verificado_em | timestamp, null | |
 | data_nascimento | date, null | **Nunca sai pela API.** Serve para exigir 18+ e calcular a faixa etária. Fica nulo até a pessoa completar o cadastro, e é obrigatório para confirmar presença. |
 | genero | string, null | `mulher`, `homem`, `nao_binario`, `prefiro_nao_dizer`. Obrigatório para confirmar presença. |
