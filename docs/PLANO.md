@@ -110,7 +110,7 @@ O push no iOS só funciona se o usuário adicionar o app à tela inicial. Incent
 - [ ] Login com Google ou telefone, perfil com @ do Instagram, gênero e faixa etária
 - [x] Vou / Talvez (anônimo ou público)
 - [x] Termômetro e perfil do público agregado
-- [ ] Compartilhar no Story
+- [x] Compartilhar no Story
 - [ ] Painel administrativo: cidades, locais, eventos, atrações, moderação e denúncias
 - [ ] Termos de uso e política de privacidade (LGPD)
 

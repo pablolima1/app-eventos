@@ -71,6 +71,17 @@ export function quando(iso: string, agora: Date = new Date()): string {
     return `${diaRelativo(iso, agora)} · ${hora(iso)}`;
 }
 
+/** "Sáb, 16 jan · 21h": data fixa, para imagens que serão vistas em outro dia (Story). */
+export function dataCompleta(iso: string): string {
+    const { weekday, day, month } = partes(new Date(iso), {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+    });
+
+    return `${capitalizar((weekday ?? '').replace('.', ''))}, ${day} ${(month ?? '').replace('.', '')} · ${hora(iso)}`;
+}
+
 /** Partes do "calendário" do card: { semana: 'SÁB', dia: '16', mes: 'JAN' }. */
 export function calendario(iso: string): {
     semana: string;

@@ -5,7 +5,7 @@ import {
     useQuery,
     useQueryClient,
 } from '@tanstack/react-query';
-import { api } from '@/lib/api';
+import { api, apiArquivo } from '@/lib/api';
 import { idDoDispositivo } from '@/lib/armazenamento';
 import { definirToken, useToken } from '@/lib/sessao';
 import type { FiltrosAgenda, Paginado, RespostaPresenca } from '@/lib/tipos';
@@ -103,6 +103,11 @@ export function usePerfil() {
 }
 
 /** Registra a visualização uma vez por abertura da página (o servidor conta uma por dia). */
+/** Capa do evento (ou foto do local) com CORS, para desenhar no Story. */
+export function capaParaStory(slug: string): Promise<Blob> {
+    return apiArquivo(`/eventos/${slug}/capa`);
+}
+
 export function registrarVisualizacao(slug: string): void {
     void api(`/eventos/${slug}/visualizacoes`, {
         method: 'POST',

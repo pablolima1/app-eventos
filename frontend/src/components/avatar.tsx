@@ -1,5 +1,4 @@
-import { matizDe } from '@/components/imagem';
-import { cn } from '@/lib/utils';
+import { cn, matizDe } from '@/lib/utils';
 
 export function Avatar({
     nome,

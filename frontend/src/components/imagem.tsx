@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { CSSProperties } from 'react';
-import { cn } from '@/lib/utils';
+import { cn, matizDe } from '@/lib/utils';
 
 type Props = {
     imagem: App.Data.ImagemData;
@@ -62,17 +62,6 @@ export function Imagem({
             />
         </div>
     );
-}
-
-/** Matiz estável a partir de um texto, para cada evento sem capa ter "sua" cor. */
-export function matizDe(texto: string): number {
-    let hash = 0;
-
-    for (const letra of texto) {
-        hash = (hash * 31 + letra.charCodeAt(0)) | 0;
-    }
-
-    return Math.abs(hash) % 360;
 }
 
 /**

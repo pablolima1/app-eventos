@@ -20,6 +20,7 @@ import type { ReactNode } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { toast } from 'sonner';
 import { ArrastarParaConfirmar } from '@/components/arrastar-para-confirmar';
+import { CompartilharStory } from '@/components/compartilhar-story';
 import { Avatar } from '@/components/avatar';
 import { Botao, Girando } from '@/components/botao';
 import { EscolhaVisibilidade } from '@/components/escolha-visibilidade';
@@ -151,19 +152,7 @@ function Detalhe({ detalhe }: { detalhe: App.Data.EventoDetalheData }) {
         .filter(Boolean)
         .join(', ');
 
-    const compartilhar = async () => {
-        const url = window.location.href;
-        const texto = `${evento.titulo} · ${diaRelativo(evento.inicia_em)} às ${hora(evento.inicia_em)} no ${evento.local.nome}`;
-
-        if (navigator.share) {
-            await navigator
-                .share({ title: evento.titulo, text: texto, url })
-                .catch(() => undefined);
-        } else {
-            await navigator.clipboard.writeText(`${texto}\n${url}`);
-            toast.success('Link copiado');
-        }
-    };
+    const [compartilhando, setCompartilhando] = useState(false);
 
     return (
         <div className="mx-auto max-w-lg pb-[calc(7.5rem+env(safe-area-inset-bottom))]">
@@ -181,7 +170,7 @@ function Detalhe({ detalhe }: { detalhe: App.Data.EventoDetalheData }) {
                 <button
                     type="button"
                     aria-label="Compartilhar"
-                    onClick={() => void compartilhar()}
+                    onClick={() => setCompartilhando(true)}
                     className="flex size-11 items-center justify-center rounded-full bg-black/40 text-white backdrop-blur-md active:bg-black/60"
                 >
                     <Share2 className="size-5" />
@@ -371,6 +360,14 @@ function Detalhe({ detalhe }: { detalhe: App.Data.EventoDetalheData }) {
                 detalhe={detalhe}
                 cancelado={cancelado}
                 encerrado={encerrado}
+                onCompartilhar={() => setCompartilhando(true)}
+            />
+
+            <CompartilharStory
+                aberto={compartilhando}
+                onFechar={() => setCompartilhando(false)}
+                evento={evento}
+                status={detalhe.minha_presenca?.status ?? null}
             />
 
             <AnimatePresence>
@@ -724,10 +721,12 @@ function BarraDeAcao({
     detalhe,
     cancelado,
     encerrado,
+    onCompartilhar,
 }: {
     detalhe: App.Data.EventoDetalheData;
     cancelado: boolean;
     encerrado: boolean;
+    onCompartilhar: () => void;
 }) {
     const { evento, minha_presenca: presenca } = detalhe;
     const navigate = useNavigate();
@@ -767,6 +766,13 @@ function BarraDeAcao({
                         vibrar(30);
                         setComemorar(true);
                         window.setTimeout(() => setComemorar(false), 1800);
+                        toast.success('Presença confirmada!', {
+                            description: 'Chame a galera pelo Story.',
+                            action: {
+                                label: 'Postar',
+                                onClick: onCompartilhar,
+                            },
+                        });
                     }
                 },
                 onError: (erro) => {
@@ -917,6 +923,14 @@ function BarraDeAcao({
                                 <ChevronRight className="size-4" />
                             </button>
                         </div>
+                        <Botao
+                            variante="secundario"
+                            tamanho="icone"
+                            aria-label="Postar no Story"
+                            onClick={onCompartilhar}
+                        >
+                            <Instagram className="size-5" />
+                        </Botao>
                         <Botao
                             variante="secundario"
                             onClick={() =>

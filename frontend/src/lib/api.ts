@@ -123,3 +123,20 @@ export async function api<T>(caminho: string, opcoes: Opcoes = {}): Promise<T> {
 
     return dados as T;
 }
+
+/** Arquivo binário da API (ex.: a capa do evento para desenhar no canvas). */
+export async function apiArquivo(caminho: string): Promise<Blob> {
+    let resposta: Response;
+
+    try {
+        resposta = await fetch(montarUrl(caminho, {}));
+    } catch {
+        throw new ApiError(0, 'Sem conexão. Confira sua internet.');
+    }
+
+    if (!resposta.ok) {
+        throw new ApiError(resposta.status, 'Arquivo não encontrado.');
+    }
+
+    return resposta.blob();
+}

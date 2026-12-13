@@ -24,6 +24,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::get('categorias', [CategoriaController::class, 'index'])->name('categorias.index');
     Route::get('eventos', [EventoController::class, 'index'])->name('eventos.index');
     Route::get('eventos/{slug}', [EventoController::class, 'show'])->name('eventos.show');
+    Route::get('eventos/{slug}/capa', [EventoController::class, 'capa'])->name('eventos.capa');
     Route::post('eventos/{slug}/visualizacoes', [PresencaController::class, 'visualizar'])->name('eventos.visualizacoes');
 
     // Login: sem senha, por código no celular ou Google.
