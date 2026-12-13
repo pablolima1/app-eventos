@@ -1,0 +1,89 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Repositories\Eloquent;
+
+use App\Data\AgendaFiltrosData;
+use App\Enums\PrecoTipo;
+use App\Enums\StatusEvento;
+use App\Models\Evento;
+use App\Repositories\Contracts\AgendaRepositoryInterface;
+use App\Support\Coordenadas;
+use App\Support\JanelaAgenda;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+
+final class AgendaRepository implements AgendaRepositoryInterface
+{
+    public function paginate(
+        AgendaFiltrosData $filtros,
+        JanelaAgenda $janela,
+        ?Coordenadas $centro,
+        int $raioKm,
+        int $perPage,
+    ): LengthAwarePaginator {
+        $duracaoPadrao = config()->integer('eventos.duracao_padrao_horas');
+
+        return Evento::query()
+            ->select('eventos.*')
+            ->join('locais', 'locais.id', '=', 'eventos.local_id')
+            ->join('cidades', 'cidades.id', '=', 'eventos.cidade_id')
+            ->whereNull('locais.deleted_at')
+            ->where('cidades.ativa', true)
+            ->where('eventos.status', StatusEvento::Publicado)
+            ->when($janela->fim, fn (Builder $query, $fim) => $query->where('eventos.inicia_em', '<', $fim))
+            ->whereRaw(
+                'COALESCE(eventos.termina_em, DATE_ADD(eventos.inicia_em, INTERVAL ? HOUR)) >= ?',
+                [$duracaoPadrao, $janela->inicio],
+            )
+            ->when($centro, function (Builder $query, Coordenadas $centro) use ($raioKm): void {
+                $ponto = sprintf('POINT(%F %F)', $centro->latitude, $centro->longitude);
+                $distancia = 'ST_Distance_Sphere(locais.localizacao, ST_GeomFromText(?, 4326))';
+
+                $query->selectRaw("{$distancia} as distancia_m", [$ponto])
+                    ->whereRaw("{$distancia} <= ?", [$ponto, $raioKm * 1000]);
+            })
+            ->when($filtros->categoria, fn (Builder $query, string $slug) => $query
+                ->whereHas('categorias', fn (Builder $query) => $query->where('slug', $slug)))
+            ->when($filtros->gratuito, fn (Builder $query) => $query->where('eventos.preco_tipo', PrecoTipo::Gratuito))
+            ->with(['local.cidade', 'categorias'])
+            ->orderByRaw('(eventos.destaque_ate IS NOT NULL AND eventos.destaque_ate >= ?) DESC', [now()])
+            ->orderBy('eventos.inicia_em')
+            ->orderBy('eventos.id')
+            ->paginate($perPage)
+            ->withQueryString();
+    }
+
+    public function findVisivelBySlug(string $slug): ?Evento
+    {
+        return Evento::query()
+            ->where('slug', $slug)
+            ->whereIn('status', [StatusEvento::Publicado, StatusEvento::Cancelado])
+            ->whereHas('local')
+            ->with(['local.cidade', 'categorias', 'atracoes'])
+            ->first();
+    }
+
+    public function contagemDoPublico(Evento $evento): array
+    {
+        $base = DB::table('presencas')->where('evento_id', $evento->id);
+        $generos = [];
+        $idades = [];
+
+        foreach ((clone $base)->selectRaw('genero, count(*) as total')->groupBy('genero')->get() as $linha) {
+            if (is_string($linha->genero) && is_numeric($linha->total)) {
+                $generos[$linha->genero] = (int) $linha->total;
+            }
+        }
+
+        foreach ((clone $base)->selectRaw('idade, count(*) as total')->groupBy('idade')->get() as $linha) {
+            if (is_numeric($linha->idade) && is_numeric($linha->total)) {
+                $idades[(int) $linha->idade] = (int) $linha->total;
+            }
+        }
+
+        return ['generos' => $generos, 'idades' => $idades];
+    }
+}

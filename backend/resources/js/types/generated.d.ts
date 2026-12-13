@@ -1,5 +1,14 @@
 declare namespace App {
 namespace Data {
+export type AgendaFiltrosData = {
+periodo: App.Enums.PeriodoAgenda,
+cidade: string | null,
+latitude: number | null,
+longitude: number | null,
+raio_km: number | null,
+categoria: string | null,
+gratuito: boolean,
+};
 export type AtracaoData = {
 id: number,
 nome: string,
@@ -16,6 +25,24 @@ export type AtracaoFormData = {
 nome: string,
 tipo: App.Enums.TipoAtracao,
 instagram: string | null,
+};
+export type AtracaoResumoData = {
+slug: string,
+nome: string,
+tipo: App.Enums.TipoAtracao,
+instagram: string | null,
+};
+export type CategoriaData = {
+slug: string,
+nome: string,
+};
+export type CidadeData = {
+slug: string,
+nome: string,
+uf: App.Enums.Uf,
+latitude: number,
+longitude: number,
+raio_km: number,
 };
 export type EventoData = {
 id: number,
@@ -34,6 +61,14 @@ em_destaque: boolean,
 total_vou: number,
 total_talvez: number,
 termometro: number | null,
+};
+export type EventoDetalheData = {
+evento: App.Data.EventoResumoData,
+descricao: string | null,
+link_ingresso: string | null,
+atracoes: App.Data.AtracaoResumoData[],
+total_visualizacoes: number,
+perfil_publico: App.Data.PerfilPublicoData,
 };
 export type EventoFiltrosData = {
 busca: string | null,
@@ -56,6 +91,29 @@ fonte: App.Enums.FonteEvento,
 fonte_url: string | null,
 categoria_ids: number[],
 atracao_ids: number[],
+};
+export type EventoResumoData = {
+slug: string,
+titulo: string,
+inicia_em: string,
+termina_em: string | null,
+status: App.Enums.StatusEvento,
+preco_tipo: App.Enums.PrecoTipo,
+preco_min: number | null,
+preco_max: number | null,
+capa_url: string | null,
+em_destaque: boolean,
+local: App.Data.LocalResumoData,
+categorias: App.Data.CategoriaData[],
+total_vou: number,
+total_talvez: number,
+termometro: number | null,
+distancia_m: number | null,
+};
+export type GrupoPerfilData = {
+chave: string,
+label: string,
+percentual: number,
 };
 export type LocalData = {
 id: number,
@@ -97,6 +155,26 @@ telefone: string | null,
 parceiro: boolean,
 verificado: boolean,
 };
+export type LocalResumoData = {
+slug: string,
+nome: string,
+bairro: string | null,
+logradouro: string | null,
+numero: string | null,
+cidade: string,
+cidade_slug: string,
+latitude: number,
+longitude: number,
+instagram: string | null,
+verificado: boolean,
+};
+export type PerfilPublicoData = {
+disponivel: boolean,
+total: number,
+minimo: number,
+generos: App.Data.GrupoPerfilData[],
+faixas: App.Data.GrupoPerfilData[],
+};
 export type UserData = {
 id: number,
 name: string,
@@ -113,6 +191,7 @@ export type Genero = 'mulher' | 'homem' | 'nao_binario' | 'prefiro_nao_dizer';
 export type LocalOrdenacao = 'nome' | 'created_at';
 export type MotivoDenuncia = 'assedio' | 'perfil_falso' | 'menor_de_idade' | 'conteudo_improprio' | 'spam' | 'outro';
 export type PapelUsuario = 'usuario' | 'moderador' | 'admin';
+export type PeriodoAgenda = 'hoje' | 'fim_de_semana' | 'proximos';
 export type PrecoTipo = 'gratuito' | 'pago' | 'nao_informado';
 export type ProvedorSocial = 'google' | 'apple';
 export type SortDirection = 'asc' | 'desc';

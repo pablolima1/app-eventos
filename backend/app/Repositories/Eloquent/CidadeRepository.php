@@ -14,4 +14,14 @@ final class CidadeRepository implements CidadeRepositoryInterface
     {
         return Cidade::query()->orderBy('nome')->get();
     }
+
+    public function allActive(): Collection
+    {
+        return Cidade::query()->where('ativa', true)->orderBy('nome')->get();
+    }
+
+    public function findActiveBySlug(string $slug): ?Cidade
+    {
+        return Cidade::query()->where('ativa', true)->where('slug', $slug)->first();
+    }
 }

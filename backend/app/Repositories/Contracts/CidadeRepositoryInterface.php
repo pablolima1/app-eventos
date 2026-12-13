@@ -16,4 +16,13 @@ interface CidadeRepositoryInterface
      * @return Collection<int, Cidade>
      */
     public function allOrderedByName(): Collection;
+
+    /**
+     * Cidades atendidas pelo app.
+     *
+     * @return Collection<int, Cidade>
+     */
+    public function allActive(): Collection;
+
+    public function findActiveBySlug(string $slug): ?Cidade;
 }

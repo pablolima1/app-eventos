@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\V1\CidadeController;
+use App\Http\Controllers\Api\V1\EventoController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -11,6 +13,9 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::prefix('v1')->name('api.v1.')->group(function () {
-    //
+Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function () {
+    // Públicas: a agenda e o link do evento abrem sem login.
+    Route::get('cidades', [CidadeController::class, 'index'])->name('cidades.index');
+    Route::get('eventos', [EventoController::class, 'index'])->name('eventos.index');
+    Route::get('eventos/{slug}', [EventoController::class, 'show'])->name('eventos.show');
 });
