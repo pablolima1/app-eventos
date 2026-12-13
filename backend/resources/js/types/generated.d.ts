@@ -87,6 +87,36 @@ ativa: boolean,
 locais_count: number | null,
 eventos_futuros_count: number | null,
 };
+export type DashboardCidadeData = {
+id: number,
+nome: string,
+eventos_semana: number,
+eventos_mes: number,
+};
+export type DashboardData = {
+eventos_proxima_semana: number,
+confirmacoes_semana: number,
+confirmacoes_variacao: number | null,
+novas_contas_semana: number,
+novas_contas_variacao: number | null,
+denuncias_pendentes: number,
+confirmacoes_por_dia: {
+dia: string,
+total: number,
+}[],
+eventos_em_alta: App.Data.DashboardEventoData[],
+cidades: App.Data.DashboardCidadeData[],
+};
+export type DashboardEventoData = {
+id: number,
+titulo: string,
+local: string,
+cidade: string,
+inicia_em: string,
+total_vou: number,
+total_talvez: number,
+termometro: number | null,
+};
 export type DenunciaFiltrosData = {
 situacao: App.Enums.SituacaoDenuncia,
 tipo: App.Enums.TipoAlvoDenuncia | null,

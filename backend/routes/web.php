@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AtracaoController;
 use App\Http\Controllers\CidadeController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DenunciaController;
 use App\Http\Controllers\EventoController;
 use App\Http\Controllers\LocalController;
@@ -13,7 +14,7 @@ Route::inertia('/', 'welcome')->name('home');
 Route::get('manifest.webmanifest', PwaManifestController::class)->name('pwa.manifest');
 
 Route::middleware(['auth', 'verified', 'can:acessar-painel'])->group(function () {
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::resource('eventos', EventoController::class)->except('show');
     Route::post('eventos/{evento}/duplicar', [EventoController::class, 'duplicar'])->name('eventos.duplicar');
