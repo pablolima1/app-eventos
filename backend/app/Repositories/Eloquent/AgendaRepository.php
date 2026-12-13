@@ -22,6 +22,7 @@ final class AgendaRepository implements AgendaRepositoryInterface
         JanelaAgenda $janela,
         ?Coordenadas $centro,
         int $raioKm,
+        ?int $cidadeId,
         int $perPage,
     ): LengthAwarePaginator {
         $duracaoPadrao = config()->integer('eventos.duracao_padrao_horas');
@@ -49,6 +50,7 @@ final class AgendaRepository implements AgendaRepositoryInterface
                 ->whereHas('categorias', fn (Builder $query) => $query->where('slug', $slug)))
             ->when($filtros->gratuito, fn (Builder $query) => $query->where('eventos.preco_tipo', PrecoTipo::Gratuito))
             ->with(['local.cidade', 'categorias'])
+            ->when($cidadeId, fn (Builder $query, int $id) => $query->orderByRaw('locais.cidade_id = ? DESC', [$id]))
             ->orderByRaw('(eventos.destaque_ate IS NOT NULL AND eventos.destaque_ate >= ?) DESC', [now()])
             ->orderBy('eventos.inicia_em')
             ->orderBy('eventos.id')

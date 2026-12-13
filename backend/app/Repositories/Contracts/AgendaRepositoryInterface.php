@@ -20,7 +20,8 @@ interface AgendaRepositoryInterface
 {
     /**
      * Eventos publicados na janela de datas, em cidades ativas. Com `centro`, só os locais a até
-     * `raioKm` dele, com a distância em `distancia_m`. Destaques vigentes primeiro, depois por data.
+     * `raioKm` dele, com a distância em `distancia_m`. Com `cidadeId`, os locais dessa cidade vêm antes
+     * dos das vizinhas. Em cada grupo, destaques vigentes primeiro, depois por data.
      *
      * @return LengthAwarePaginator<int, Evento>
      */
@@ -29,6 +30,7 @@ interface AgendaRepositoryInterface
         JanelaAgenda $janela,
         ?Coordenadas $centro,
         int $raioKm,
+        ?int $cidadeId,
         int $perPage,
     ): LengthAwarePaginator;
 

@@ -5,6 +5,7 @@ import {
     LocateFixed,
     MapPin,
     Megaphone,
+    Navigation,
     RefreshCw,
     WifiOff,
 } from 'lucide-react';
@@ -90,9 +91,10 @@ export default function AgendaPage() {
               cidades.data?.[0]?.slug ??
               null);
     const pertoDeMim = escolhaCidade === PERTO && posicao !== null;
-    const nomeRegiao = pertoDeMim
-        ? 'Perto de você'
-        : (cidades.data?.find((c) => c.slug === slugCidade)?.nome ?? '');
+    const cidadeAtual = pertoDeMim
+        ? undefined
+        : cidades.data?.find((c) => c.slug === slugCidade);
+    const nomeRegiao = pertoDeMim ? 'Perto de você' : (cidadeAtual?.nome ?? '');
 
     const filtros: FiltrosAgenda = {
         periodo,
@@ -108,8 +110,13 @@ export default function AgendaPage() {
         () => agenda.data?.pages.flatMap((pagina) => pagina.data) ?? [],
         [agenda.data],
     );
-    const destaques = eventos.filter((evento) => evento.em_destaque);
-    const demais = eventos.filter((evento) => !evento.em_destaque);
+    // Com uma cidade escolhida, a API manda os eventos dela antes dos das vizinhas no raio.
+    const daCidade = pertoDeMim
+        ? eventos
+        : eventos.filter((evento) => evento.local.cidade_slug === slugCidade);
+    const vizinhos = pertoDeMim
+        ? []
+        : eventos.filter((evento) => evento.local.cidade_slug !== slugCidade);
 
     const sentinela = useAoAparecer<HTMLDivElement>(() => {
         if (agenda.hasNextPage && !agenda.isFetchingNextPage) {
@@ -153,8 +160,6 @@ export default function AgendaPage() {
         setPeriodo(valor);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
-
-    let ultimoDia = '';
 
     return (
         <>
@@ -302,48 +307,34 @@ export default function AgendaPage() {
                     </EstadoVazio>
                 ) : (
                     <>
-                        {destaques.length > 0 && (
-                            <section
-                                aria-label="Em destaque"
-                                className="space-y-3 px-2 pb-4"
-                            >
-                                {destaques.map((evento, i) => (
-                                    <EventoCardDestaque
-                                        key={evento.slug}
-                                        evento={evento}
-                                        prioridade={i === 0}
-                                    />
-                                ))}
-                            </section>
+                        {daCidade.length > 0 ? (
+                            <GrupoDeEventos
+                                eventos={daCidade}
+                                periodo={periodo}
+                                prioridade
+                            />
+                        ) : (
+                            <p className="mx-2 rounded-2xl bg-surface px-4 py-3 text-sm text-muted">
+                                {periodo === 'hoje'
+                                    ? `Nada marcado em ${nomeRegiao} hoje.`
+                                    : `Nenhum evento em ${nomeRegiao} neste período.`}{' '}
+                                Veja o que tem por perto.
+                            </p>
                         )}
 
-                        <ul>
-                            {demais.map((evento, i) => {
-                                const dia = diaRelativo(evento.inicia_em);
-                                const novoDia =
-                                    periodo !== 'hoje' && dia !== ultimoDia;
-                                ultimoDia = dia;
-
-                                return (
-                                    <Fragment key={evento.slug}>
-                                        {novoDia && (
-                                            <li className="px-2 pt-5 pb-1 font-display text-lg font-bold first:pt-1">
-                                                {dia}
-                                            </li>
-                                        )}
-                                        <li>
-                                            <EventoCard
-                                                evento={evento}
-                                                prioridade={
-                                                    destaques.length === 0 &&
-                                                    i < 3
-                                                }
-                                            />
-                                        </li>
-                                    </Fragment>
-                                );
-                            })}
-                        </ul>
+                        {vizinhos.length > 0 && (
+                            <>
+                                <DivisoriaVizinhas
+                                    cidade={nomeRegiao}
+                                    raioKm={cidadeAtual?.raio_km}
+                                />
+                                <GrupoDeEventos
+                                    eventos={vizinhos}
+                                    periodo={periodo}
+                                    prioridade={daCidade.length === 0}
+                                />
+                            </>
+                        )}
 
                         <div
                             ref={sentinela}
@@ -407,6 +398,95 @@ export default function AgendaPage() {
                 </ul>
             </Painel>
         </>
+    );
+}
+
+/** Destaques no topo e os demais agrupados por dia (exceto em "hoje"). */
+function GrupoDeEventos({
+    eventos,
+    periodo,
+    prioridade,
+}: {
+    eventos: App.Data.EventoResumoData[];
+    periodo: App.Enums.PeriodoAgenda;
+    prioridade: boolean;
+}) {
+    const destaques = eventos.filter((evento) => evento.em_destaque);
+    const demais = eventos.filter((evento) => !evento.em_destaque);
+    let ultimoDia = '';
+
+    return (
+        <>
+            {destaques.length > 0 && (
+                <section
+                    aria-label="Em destaque"
+                    className="space-y-3 px-2 pb-4"
+                >
+                    {destaques.map((evento, i) => (
+                        <EventoCardDestaque
+                            key={evento.slug}
+                            evento={evento}
+                            prioridade={prioridade && i === 0}
+                        />
+                    ))}
+                </section>
+            )}
+
+            <ul>
+                {demais.map((evento, i) => {
+                    const dia = diaRelativo(evento.inicia_em);
+                    const novoDia = periodo !== 'hoje' && dia !== ultimoDia;
+                    ultimoDia = dia;
+
+                    return (
+                        <Fragment key={evento.slug}>
+                            {novoDia && (
+                                <li className="px-2 pt-5 pb-1 font-display text-lg font-bold first:pt-1">
+                                    {dia}
+                                </li>
+                            )}
+                            <li>
+                                <EventoCard
+                                    evento={evento}
+                                    prioridade={
+                                        prioridade &&
+                                        destaques.length === 0 &&
+                                        i < 3
+                                    }
+                                />
+                            </li>
+                        </Fragment>
+                    );
+                })}
+            </ul>
+        </>
+    );
+}
+
+/** Separa os eventos da cidade escolhida dos que estão no raio dela, em cidades vizinhas. */
+function DivisoriaVizinhas({
+    cidade,
+    raioKm,
+}: {
+    cidade: string;
+    raioKm: number | undefined;
+}) {
+    return (
+        <div role="separator" className="px-2 pt-8 pb-2">
+            <div className="flex items-center gap-3">
+                <span className="h-px flex-1 bg-border" />
+                <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-muted uppercase">
+                    <Navigation className="size-3.5 text-primary" />
+                    Perto de {cidade}
+                </span>
+                <span className="h-px flex-1 bg-border" />
+            </div>
+            <p className="mt-1 text-center text-xs text-muted">
+                {raioKm
+                    ? `Em cidades vizinhas, até ${raioKm} km`
+                    : 'Em cidades vizinhas'}
+            </p>
+        </div>
     );
 }
 

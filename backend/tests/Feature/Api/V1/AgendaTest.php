@@ -128,6 +128,18 @@ describe('agenda', function () {
             ->and($resposta->json('data.1.distancia_m'))->toBeGreaterThan(15000)->toBeLessThan(17000);
     });
 
+    it('mostra os eventos da cidade escolhida antes dos das vizinhas', function () {
+        [, $local] = pedroLeopoldo();
+        $vizinha = Local::factory()->create(['localizacao' => new Coordenadas(-19.6272, -43.8933)]);
+        $vizinhoCedo = eventoEm($vizinha, '2027-01-14 19:00');
+        $vizinhoEmDestaque = eventoEm($vizinha, '2027-01-14 20:00', atributos: ['destaque_ate' => '2027-01-15 00:00']);
+        $aquiTarde = eventoEm($local, '2027-01-14 23:00');
+        $aquiEmDestaque = eventoEm($local, '2027-01-14 22:00', atributos: ['destaque_ate' => '2027-01-15 00:00']);
+
+        expect(slugsDaAgenda(['cidade' => 'pedro-leopoldo']))
+            ->toBe([$aquiEmDestaque->slug, $aquiTarde->slug, $vizinhoEmDestaque->slug, $vizinhoCedo->slug]);
+    });
+
     it('filtra "perto de mim" pelo raio informado', function () {
         [, $local] = pedroLeopoldo();
         $vizinha = Local::factory()->create(['localizacao' => new Coordenadas(-19.6272, -43.8933)]);

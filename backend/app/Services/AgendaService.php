@@ -48,7 +48,7 @@ final class AgendaService
 
     /**
      * Região da busca: o ponto informado (perto de mim) ou o centro da cidade com o raio dela.
-     * Sem nenhum dos dois, todas as cidades ativas.
+     * Com a cidade, os eventos dela vêm antes dos das vizinhas no raio. Sem nenhum dos dois, todas as cidades ativas.
      *
      * @return LengthAwarePaginator<int, Evento>
      *
@@ -57,6 +57,7 @@ final class AgendaService
     public function listar(AgendaFiltrosData $filtros): LengthAwarePaginator
     {
         $centro = null;
+        $cidadeId = null;
         $raioKm = $filtros->raio_km ?? config()->integer('eventos.raio_padrao_km');
 
         if ($filtros->latitude !== null && $filtros->longitude !== null) {
@@ -66,11 +67,12 @@ final class AgendaService
                 ?? throw (new ModelNotFoundException)->setModel(Cidade::class);
             $centro = $cidade->localizacao;
             $raioKm = $cidade->raio_km;
+            $cidadeId = $cidade->id;
         }
 
         $janela = JanelaAgenda::para($filtros->periodo, now(), config()->integer('eventos.hora_virada_do_dia'));
 
-        return $this->agendaRepository->paginate($filtros, $janela, $centro, $raioKm, AgendaFiltrosData::POR_PAGINA);
+        return $this->agendaRepository->paginate($filtros, $janela, $centro, $raioKm, $cidadeId, AgendaFiltrosData::POR_PAGINA);
     }
 
     /**
