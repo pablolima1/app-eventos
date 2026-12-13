@@ -36,7 +36,8 @@ final class LocalData extends Data
 
     public static function fromModel(Local $local): self
     {
-        $eventosCount = $local->getAttribute('eventos_count');
+        // withCount() só existe na listagem; getAttribute() acusaria atributo ausente (modo estrito).
+        $eventosCount = $local->getAttributes()['eventos_count'] ?? null;
 
         return new self(
             id: $local->id,

@@ -24,7 +24,8 @@ final class AtracaoData extends Data
 
     public static function fromModel(Atracao $atracao): self
     {
-        $eventosCount = $atracao->getAttribute('eventos_count');
+        // withCount() só existe na listagem; getAttribute() acusaria atributo ausente (modo estrito).
+        $eventosCount = $atracao->getAttributes()['eventos_count'] ?? null;
 
         return new self(
             id: $atracao->id,

@@ -65,6 +65,18 @@ it('rejeita atração sem nome ou com tipo inválido', function (array $dados, s
     'tipo inválido' => [['nome' => 'DJ Lua', 'tipo' => 'orquestra'], 'tipo'],
 ]);
 
+it('abre o formulário com os dados da atração', function () {
+    $atracao = Atracao::factory()->create(['nome' => 'DJ Lua']);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('atracoes.edit', $atracao))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('atracoes/edit')
+            ->where('atracao.nome', 'DJ Lua')
+        );
+});
+
 it('atualiza a atração mantendo o slug', function () {
     $atracao = Atracao::factory()->create(['nome' => 'DJ Lua', 'slug' => 'dj-lua']);
 

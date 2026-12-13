@@ -149,6 +149,20 @@ describe('cadastro', function () {
 });
 
 describe('edição', function () {
+    it('abre o formulário com os dados do local', function () {
+        $local = Local::factory()->create(['localizacao' => new Coordenadas(-19.6181, -44.0431)]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('locais.edit', $local))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('locais/edit')
+                ->where('local.latitude', -19.6181)
+                ->where('local.longitude', -44.0431)
+                ->where('local.cidade_nome', $local->cidade->nome)
+            );
+    });
+
     it('atualiza o local mantendo o slug', function () {
         $local = Local::factory()->create(['nome' => 'Bar Antigo', 'slug' => 'bar-antigo']);
 
