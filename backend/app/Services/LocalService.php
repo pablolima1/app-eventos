@@ -10,8 +10,10 @@ use App\Models\Cidade;
 use App\Models\Local;
 use App\Repositories\Contracts\CidadeRepositoryInterface;
 use App\Repositories\Contracts\LocalRepositoryInterface;
+use App\Support\Imagem;
 use App\Support\Slug;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -19,9 +21,12 @@ use Illuminate\Validation\ValidationException;
  */
 final class LocalService
 {
+    public const string PASTA_CAPAS = 'locais';
+
     public function __construct(
         private readonly LocalRepositoryInterface $localRepository,
         private readonly CidadeRepositoryInterface $cidadeRepository,
+        private readonly ImagemService $imagemService,
     ) {}
 
     /**
@@ -44,19 +49,20 @@ final class LocalService
             ->all());
     }
 
-    public function criar(LocalFormData $dados): Local
+    public function criar(LocalFormData $dados, ?UploadedFile $capa = null): Local
     {
-        return $this->localRepository->create([
+        return $this->imagemService->aplicar(null, $capa, false, self::PASTA_CAPAS, fn (?Imagem $imagem): Local => $this->localRepository->create([
             ...$dados->toModelAttributes(),
+            'capa' => $imagem,
             'slug' => $this->slugUnico($dados->cidade_id, $dados->nome),
-        ]);
+        ]));
     }
 
     /**
      * O slug fica estável para não quebrar links já compartilhados, exceto se o local mudar de cidade
      * e o slug já existir lá.
      */
-    public function atualizar(Local $local, LocalFormData $dados): Local
+    public function atualizar(Local $local, LocalFormData $dados, ?UploadedFile $capa = null, bool $removerCapa = false): Local
     {
         $atributos = $dados->toModelAttributes();
 
@@ -65,7 +71,7 @@ final class LocalService
             $atributos['slug'] = $this->slugUnico($dados->cidade_id, $dados->nome, $local->id);
         }
 
-        return $this->localRepository->update($local, $atributos);
+        return $this->imagemService->aplicar($local->capa, $capa, $removerCapa, self::PASTA_CAPAS, fn (?Imagem $imagem): Local => $this->localRepository->update($local, [...$atributos, 'capa' => $imagem]));
     }
 
     /**

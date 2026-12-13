@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import EventoController from '@/actions/App/Http/Controllers/EventoController';
 import { AtracoesPicker } from '@/components/eventos/atracoes-picker';
 import { FormField } from '@/components/form-field';
+import { ImagemUpload } from '@/components/imagem-upload';
 import { MoneyInput } from '@/components/money-input';
 import { Button } from '@/components/ui/button';
 import {
@@ -26,7 +27,10 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import type { SelectOption } from '@/types';
 
-type EventoFormData = App.Data.EventoFormData;
+type EventoFormData = App.Data.EventoFormData & {
+    capa: File | null;
+    remover_capa: boolean;
+};
 
 export type EventoFormOptions = {
     localOptions: SelectOption[];
@@ -41,17 +45,21 @@ type Props = EventoFormOptions & {
     /** ID do evento em edição; ausente no cadastro. */
     eventoId?: number;
     /** Valores atuais (edição). */
-    formulario?: EventoFormData;
+    formulario?: App.Data.EventoFormData;
     /** Local pré-selecionado no cadastro ("Salvar e cadastrar outro"). */
     localId?: number | null;
+    /** Capa já salva (edição). */
+    capa?: App.Data.ImagemData | null;
 };
 
 function initialData(
-    formulario: EventoFormData | undefined,
+    formulario: App.Data.EventoFormData | undefined,
     localId: number | null | undefined,
 ): EventoFormData {
-    return (
-        formulario ?? {
+    return {
+        capa: null,
+        remover_capa: false,
+        ...(formulario ?? {
             local_id: localId ?? 0,
             titulo: '',
             descricao: null,
@@ -66,8 +74,8 @@ function initialData(
             fonte_url: null,
             categoria_ids: [],
             atracao_ids: [],
-        }
-    );
+        }),
+    };
 }
 
 /**
@@ -83,17 +91,24 @@ export function EventoForm({
     statusOptions,
     precoTipoOptions,
     fonteOptions,
+    capa = null,
 }: Props) {
     const form = useForm<EventoFormData>(initialData(formulario, localId));
     const editando = eventoId !== undefined;
 
     const salvar = (continuar: boolean) => {
-        form.transform((data) => ({ ...data, continuar }));
-        form.submit(
+        // Upload de arquivo só funciona em POST (multipart): na edição, o método vai em _method.
+        form.transform((data) => ({
+            ...data,
+            continuar,
+            ...(editando ? { _method: 'put' } : {}),
+        }));
+        form.post(
             editando
-                ? EventoController.update(eventoId)
-                : EventoController.store(),
+                ? EventoController.update.url(eventoId)
+                : EventoController.store.url(),
             {
+                forceFormData: true,
                 preserveScroll: true,
                 onError: () => toast.error('Verifique os campos destacados.'),
                 onSuccess: () => {
@@ -135,6 +150,28 @@ export function EventoForm({
 
     return (
         <form onSubmit={submit} className="space-y-6" noValidate>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Capa</CardTitle>
+                    <CardDescription>
+                        O flyer ou uma foto do evento. É a primeira coisa que
+                        aparece no app. Sem capa, o app usa a foto do local.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ImagemUpload
+                        atual={capa}
+                        arquivo={form.data.capa}
+                        removida={form.data.remover_capa}
+                        onArquivo={(arquivo) => form.setData('capa', arquivo)}
+                        onRemover={(removida) =>
+                            form.setData('remover_capa', removida)
+                        }
+                        error={form.errors.capa}
+                    />
+                </CardContent>
+            </Card>
+
             <Card>
                 <CardHeader>
                     <CardTitle>Evento</CardTitle>

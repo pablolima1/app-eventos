@@ -8,6 +8,7 @@ use App\Models\Evento;
 use App\Models\Local;
 use App\Models\Presenca;
 use App\Support\Coordenadas;
+use App\Support\Imagem;
 use Illuminate\Support\Carbon;
 
 beforeEach(function () {
@@ -173,6 +174,28 @@ describe('página do evento', function () {
             ->assertJsonPath('evento.inicia_em', '2027-01-14T21:00:00-03:00')
             ->assertJsonPath('descricao', 'Pagode até tarde')
             ->assertJsonPath('atracoes.*.slug', [$abertura->slug, $principal->slug]);
+    });
+
+    it('usa a foto do local quando o evento não tem capa', function () {
+        $foto = new Imagem('locais/abc', '#336699', 1600, 900, [480, 960, 1600]);
+        $local = Local::factory()->create(['capa' => $foto]);
+        $semCapa = Evento::factory()->for($local)->create(['cidade_id' => $local->cidade_id]);
+        $comCapa = Evento::factory()->for($local)->create([
+            'cidade_id' => $local->cidade_id,
+            'capa' => new Imagem('eventos/xyz', '#aa0000', 1080, 1350, [480, 960, 1080]),
+        ]);
+
+        $this->getJson(route('api.v1.eventos.show', $semCapa->slug))
+            ->assertJsonPath('evento.capa.cor', '#336699')
+            ->assertJsonPath('evento.capa_do_local', true);
+
+        $base = config('filesystems.disks.public.url');
+        $this->getJson(route('api.v1.eventos.show', $comCapa->slug))
+            ->assertJsonPath('evento.capa.cor', '#aa0000')
+            ->assertJsonPath('evento.capa.largura', 1080)
+            ->assertJsonPath('evento.capa.url', "{$base}/eventos/xyz/1080.webp")
+            ->assertJsonPath('evento.capa.srcset', "{$base}/eventos/xyz/480.webp 480w, {$base}/eventos/xyz/960.webp 960w, {$base}/eventos/xyz/1080.webp 1080w")
+            ->assertJsonPath('evento.capa_do_local', false);
     });
 
     it('mostra eventos cancelados, para quem confirmou presença ver o aviso', function () {

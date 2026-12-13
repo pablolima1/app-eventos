@@ -8,7 +8,6 @@ use App\Enums\PrecoTipo;
 use App\Enums\StatusEvento;
 use App\Models\Categoria;
 use App\Models\Evento;
-use Illuminate\Support\Facades\Storage;
 use Spatie\LaravelData\Data;
 
 /**
@@ -29,7 +28,8 @@ final class EventoResumoData extends Data
         public PrecoTipo $preco_tipo,
         public ?int $preco_min,
         public ?int $preco_max,
-        public ?string $capa_url,
+        public ?ImagemData $capa,
+        public bool $capa_do_local,
         public bool $em_destaque,
         public LocalResumoData $local,
         public array $categorias,
@@ -53,7 +53,8 @@ final class EventoResumoData extends Data
             preco_tipo: $evento->preco_tipo,
             preco_min: $evento->preco_min,
             preco_max: $evento->preco_max,
-            capa_url: $evento->capa_path !== null ? Storage::url($evento->capa_path) : null,
+            capa: $evento->capa !== null ? ImagemData::fromImagem($evento->capa) : ($evento->local->capa !== null ? ImagemData::fromImagem($evento->local->capa) : null),
+            capa_do_local: $evento->capa === null && $evento->local->capa !== null,
             em_destaque: $evento->destaque_ate !== null && $evento->destaque_ate->isFuture(),
             local: LocalResumoData::fromModel($evento->local),
             categorias: array_values($evento->categorias->map(fn (Categoria $c): CategoriaData => CategoriaData::fromModel($c))->all()),

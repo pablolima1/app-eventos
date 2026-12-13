@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Data\EventoData;
 use App\Data\EventoFormData;
+use App\Data\ImagemData;
 use App\Enums\EventoPeriodo;
 use App\Enums\FonteEvento;
 use App\Enums\PrecoTipo;
@@ -66,7 +67,7 @@ final class EventoController extends Controller
     {
         Gate::authorize('create', Evento::class);
 
-        $evento = $this->eventoService->criar($request->toData(), $user);
+        $evento = $this->eventoService->criar($request->toData(), $user, $request->capa());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Evento cadastrado.']);
 
@@ -85,6 +86,7 @@ final class EventoController extends Controller
             ...$this->opcoesDoFormulario(),
             'evento' => EventoData::fromModel($evento),
             'formulario' => EventoFormData::fromModel($evento),
+            'capa' => $evento->capa !== null ? ImagemData::fromImagem($evento->capa) : null,
         ]);
     }
 
@@ -92,7 +94,7 @@ final class EventoController extends Controller
     {
         Gate::authorize('update', $evento);
 
-        $this->eventoService->atualizar($evento, $request->toData());
+        $this->eventoService->atualizar($evento, $request->toData(), $request->capa(), $request->boolean('remover_capa'));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Evento atualizado.']);
 

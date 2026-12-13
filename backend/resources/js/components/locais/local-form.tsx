@@ -24,6 +24,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { ImagemUpload } from '@/components/imagem-upload';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useViaCep } from '@/hooks/use-via-cep';
@@ -38,11 +39,15 @@ import type { SelectOption } from '@/types';
 type LocalFormData = Omit<App.Data.LocalFormData, 'latitude' | 'longitude'> & {
     latitude: number | null;
     longitude: number | null;
+    capa: File | null;
+    remover_capa: boolean;
 };
 
 type Props = {
     /** Local em edição; ausente no cadastro. */
     local?: App.Data.LocalData;
+    /** Foto já salva (edição). */
+    capa?: App.Data.ImagemData | null;
     cidadeOptions: SelectOption[];
 };
 
@@ -64,13 +69,15 @@ function initialData(
         telefone: local?.telefone ?? null,
         parceiro: local?.parceiro ?? false,
         verificado: local?.verificado ?? false,
+        capa: null,
+        remover_capa: false,
     };
 }
 
 /**
  * Formulário de cadastro/edição de local (usado por pages/locais/create e edit).
  */
-export function LocalForm({ local, cidadeOptions }: Props) {
+export function LocalForm({ local, capa = null, cidadeOptions }: Props) {
     const form = useForm<LocalFormData>(initialData(local, cidadeOptions));
     const viaCep = useViaCep();
     const numeroRef = useRef<HTMLInputElement>(null);
@@ -121,9 +128,17 @@ export function LocalForm({ local, cidadeOptions }: Props) {
     const submit = (event: FormEvent) => {
         event.preventDefault();
 
-        form.submit(
-            local ? LocalController.update(local.id) : LocalController.store(),
+        // Upload de arquivo só funciona em POST (multipart): na edição, o método vai em _method.
+        form.transform((data) => ({
+            ...data,
+            ...(local ? { _method: 'put' } : {}),
+        }));
+        form.post(
+            local
+                ? LocalController.update.url(local.id)
+                : LocalController.store.url(),
             {
+                forceFormData: true,
                 preserveScroll: true,
                 onError: () => toast.error('Verifique os campos destacados.'),
             },
@@ -268,6 +283,28 @@ export function LocalForm({ local, cidadeOptions }: Props) {
                             <Label htmlFor="verificado">Verificado</Label>
                         </div>
                     </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Foto do local</CardTitle>
+                    <CardDescription>
+                        Fachada ou ambiente. Aparece na página do local e nos
+                        eventos que não têm capa própria.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ImagemUpload
+                        atual={capa}
+                        arquivo={form.data.capa}
+                        removida={form.data.remover_capa}
+                        onArquivo={(arquivo) => form.setData('capa', arquivo)}
+                        onRemover={(removida) =>
+                            form.setData('remover_capa', removida)
+                        }
+                        error={form.errors.capa}
+                    />
                 </CardContent>
             </Card>
 

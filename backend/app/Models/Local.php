@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Casts\DigitsOnlyCast;
+use App\Casts\ImagemCast;
 use App\Casts\PontoCast;
 use App\Support\Coordenadas;
+use App\Support\Imagem;
 use Carbon\CarbonImmutable;
 use Database\Factories\LocalFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -32,7 +34,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property Coordenadas $localizacao
  * @property string|null $instagram
  * @property string|null $telefone
- * @property string|null $capa_path
+ * @property Imagem|null $capa
  * @property bool $parceiro
  * @property bool $verificado
  * @property CarbonImmutable|null $created_at
@@ -42,7 +44,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 #[Fillable([
     'cidade_id', 'nome', 'slug', 'descricao', 'cep', 'logradouro', 'numero', 'bairro', 'localizacao',
-    'instagram', 'telefone', 'capa_path', 'parceiro', 'verificado',
+    'instagram', 'telefone', 'capa', 'parceiro', 'verificado',
 ])]
 final class Local extends Model
 {
@@ -65,6 +67,7 @@ final class Local extends Model
     protected function casts(): array
     {
         return [
+            'capa' => ImagemCast::class,
             'cep' => DigitsOnlyCast::class,
             'telefone' => DigitsOnlyCast::class,
             'localizacao' => PontoCast::class,

@@ -6,10 +6,11 @@ import type { SelectOption } from '@/types';
 
 type Props = {
     local: App.Data.LocalData;
+    capa: App.Data.ImagemData | null;
     cidadeOptions: SelectOption[];
 };
 
-export default function LocaisEdit({ local, cidadeOptions }: Props) {
+export default function LocaisEdit({ local, capa, cidadeOptions }: Props) {
     setLayoutProps({
         breadcrumbs: [
             { title: 'Locais', href: LocalController.index() },
@@ -25,7 +26,11 @@ export default function LocaisEdit({ local, cidadeOptions }: Props) {
                     title="Editar local"
                     description={`${local.nome} · ${local.cidade_nome}`}
                 />
-                <LocalForm local={local} cidadeOptions={cidadeOptions} />
+                <LocalForm
+                    local={local}
+                    capa={capa}
+                    cidadeOptions={cidadeOptions}
+                />
             </div>
         </>
     );

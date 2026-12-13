@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Data\ImagemData;
 use App\Data\LocalData;
 use App\Http\Requests\ListLocaisRequest;
 use App\Http\Requests\LocalRequest;
@@ -50,7 +51,7 @@ final class LocalController extends Controller
     {
         Gate::authorize('create', Local::class);
 
-        $this->localService->criar($request->toData());
+        $this->localService->criar($request->toData(), $request->capa());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Local cadastrado.']);
 
@@ -65,6 +66,7 @@ final class LocalController extends Controller
 
         return Inertia::render('locais/edit', [
             'local' => LocalData::fromModel($local),
+            'capa' => $local->capa !== null ? ImagemData::fromImagem($local->capa) : null,
             'cidadeOptions' => $this->localService->opcoesDeCidades(),
         ]);
     }
@@ -73,7 +75,7 @@ final class LocalController extends Controller
     {
         Gate::authorize('update', $local);
 
-        $this->localService->atualizar($local, $request->toData());
+        $this->localService->atualizar($local, $request->toData(), $request->capa(), $request->boolean('remover_capa'));
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Local atualizado.']);
 

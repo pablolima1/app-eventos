@@ -10,6 +10,9 @@ use App\Rules\Telefone;
 use App\Support\Instagram;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\File;
 
 /**
  * Validação de criação e edição de locais. A autorização fica na LocalPolicy.
@@ -58,6 +61,8 @@ final class LocalRequest extends FormRequest
             'telefone' => ['nullable', 'string', new Telefone],
             'parceiro' => ['boolean'],
             'verificado' => ['boolean'],
+            'capa' => ['nullable', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(15 * 1024)->dimensions(Rule::dimensions()->minWidth(600))],
+            'remover_capa' => ['boolean'],
         ];
     }
 
@@ -77,5 +82,15 @@ final class LocalRequest extends FormRequest
     public function toData(): LocalFormData
     {
         return LocalFormData::from($this->validated());
+    }
+
+    /**
+     * Nova capa enviada (null = manter a atual, a menos que `remover_capa` venha marcado).
+     */
+    public function capa(): ?UploadedFile
+    {
+        $arquivo = $this->file('capa');
+
+        return $arquivo instanceof UploadedFile ? $arquivo : null;
     }
 }

@@ -10,9 +10,15 @@ import { formatDateTime } from '@/lib/formatters';
 type Props = EventoFormOptions & {
     evento: App.Data.EventoData;
     formulario: App.Data.EventoFormData;
+    capa: App.Data.ImagemData | null;
 };
 
-export default function EventosEdit({ evento, formulario, ...options }: Props) {
+export default function EventosEdit({
+    evento,
+    formulario,
+    capa,
+    ...options
+}: Props) {
     setLayoutProps({
         breadcrumbs: [
             { title: 'Eventos', href: EventoController.index() },
@@ -45,6 +51,7 @@ export default function EventosEdit({ evento, formulario, ...options }: Props) {
                     key={evento.id}
                     eventoId={evento.id}
                     formulario={formulario}
+                    capa={capa}
                     {...options}
                 />
             </div>

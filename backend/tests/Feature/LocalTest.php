@@ -90,9 +90,9 @@ describe('listagem', function () {
 
     it('filtra por cidade e busca por nome', function () {
         $cidade = Cidade::factory()->create();
-        Local::factory()->for($cidade)->create(['nome' => 'Bar do Zé']);
-        Local::factory()->for($cidade)->create(['nome' => 'Arena Central']);
-        Local::factory()->create(['nome' => 'Bar da Praça']);
+        Local::factory()->for($cidade)->create(['nome' => 'Bar do Zé', 'bairro' => 'Centro']);
+        Local::factory()->for($cidade)->create(['nome' => 'Arena Central', 'bairro' => 'Centro', 'instagram' => 'arena']);
+        Local::factory()->create(['nome' => 'Bar da Praça', 'bairro' => 'Centro']);
 
         $this->actingAs(User::factory()->admin()->create())
             ->get(route('locais.index', ['cidade_id' => $cidade->id, 'busca' => 'bar']))

@@ -2,9 +2,9 @@
 FROM php:8.3-cli
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        git unzip zip curl libpng-dev libjpeg-dev libfreetype6-dev libonig-dev \
+        git unzip zip curl libpng-dev libjpeg-dev libwebp-dev libfreetype6-dev libonig-dev \
         libxml2-dev libzip-dev libicu-dev default-mysql-client \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd intl zip \
     && rm -rf /var/lib/apt/lists/*
 

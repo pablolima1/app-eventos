@@ -16,8 +16,10 @@ use App\Repositories\Contracts\AtracaoRepositoryInterface;
 use App\Repositories\Contracts\CategoriaRepositoryInterface;
 use App\Repositories\Contracts\EventoRepositoryInterface;
 use App\Repositories\Contracts\LocalRepositoryInterface;
+use App\Support\Imagem;
 use App\Support\Slug;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -25,6 +27,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class EventoService
 {
+    public const string PASTA_CAPAS = 'eventos';
+
     /** Dias somados às datas ao duplicar um evento (a mesma festa na semana seguinte). */
     public const int DIAS_AO_DUPLICAR = 7;
 
@@ -33,6 +37,7 @@ final class EventoService
         private readonly LocalRepositoryInterface $localRepository,
         private readonly CategoriaRepositoryInterface $categoriaRepository,
         private readonly AtracaoRepositoryInterface $atracaoRepository,
+        private readonly ImagemService $imagemService,
     ) {}
 
     /**
@@ -78,11 +83,12 @@ final class EventoService
             ->all());
     }
 
-    public function criar(EventoFormData $dados, User $criador): Evento
+    public function criar(EventoFormData $dados, User $criador, ?UploadedFile $capa = null, ?Imagem $capaCopiada = null): Evento
     {
-        return DB::transaction(function () use ($dados, $criador): Evento {
+        return $this->imagemService->aplicar($capaCopiada, $capa, false, self::PASTA_CAPAS, fn (?Imagem $imagem): Evento => DB::transaction(function () use ($dados, $criador, $imagem): Evento {
             $evento = $this->eventoRepository->create([
                 ...$dados->toModelAttributes(),
+                'capa' => $imagem,
                 'cidade_id' => $this->localRepository->findOrFail($dados->local_id)->cidade_id,
                 'slug' => $this->slugUnico($dados),
                 'publicado_em' => $dados->status === StatusEvento::Publicado ? now() : null,
@@ -93,19 +99,20 @@ final class EventoService
             $this->eventoRepository->syncAtracoes($evento, $dados->atracao_ids);
 
             return $evento;
-        });
+        }));
     }
 
     /**
      * A cidade acompanha o local. O slug fica estável para não quebrar links já compartilhados.
      */
-    public function atualizar(Evento $evento, EventoFormData $dados): Evento
+    public function atualizar(Evento $evento, EventoFormData $dados, ?UploadedFile $capa = null, bool $removerCapa = false): Evento
     {
-        return DB::transaction(function () use ($evento, $dados): Evento {
+        return $this->imagemService->aplicar($evento->capa, $capa, $removerCapa, self::PASTA_CAPAS, fn (?Imagem $imagem): Evento => DB::transaction(function () use ($evento, $dados, $imagem): Evento {
             $publicadoAgora = $dados->status === StatusEvento::Publicado && $evento->publicado_em === null;
 
             $this->eventoRepository->update($evento, [
                 ...$dados->toModelAttributes(),
+                'capa' => $imagem,
                 'cidade_id' => $this->localRepository->findOrFail($dados->local_id)->cidade_id,
                 ...($publicadoAgora ? ['publicado_em' => now()] : []),
             ]);
@@ -114,7 +121,7 @@ final class EventoService
             $this->eventoRepository->syncAtracoes($evento, $dados->atracao_ids);
 
             return $evento;
-        });
+        }));
     }
 
     /**
@@ -142,7 +149,7 @@ final class EventoService
             fonte_url: null,
             categoria_ids: $dados->categoria_ids,
             atracao_ids: $dados->atracao_ids,
-        ), $criador);
+        ), $criador, capaCopiada: $original->capa !== null ? $this->imagemService->copiar($original->capa, self::PASTA_CAPAS) : null);
     }
 
     public function excluir(Evento $evento): void

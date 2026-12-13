@@ -24,6 +24,7 @@ final class LocalResumoData extends Data
         public float $longitude,
         public ?string $instagram,
         public bool $verificado,
+        public ?ImagemData $capa,
     ) {}
 
     public static function fromModel(Local $local): self
@@ -40,6 +41,7 @@ final class LocalResumoData extends Data
             longitude: $local->localizacao->longitude,
             instagram: $local->instagram,
             verificado: $local->verificado,
+            capa: $local->capa !== null ? ImagemData::fromImagem($local->capa) : null,
         );
     }
 }

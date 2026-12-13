@@ -8,7 +8,9 @@ use App\Models\Evento;
 use App\Models\Local;
 use App\Models\Presenca;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -242,6 +244,80 @@ describe('edição', function () {
         $this->put(route('eventos.update', $evento), dadosEvento($evento->local));
 
         expect($evento->fresh()?->publicado_em?->toDateTimeString())->toBe('2027-01-10 12:00:00');
+    });
+});
+
+describe('capa', function () {
+    beforeEach(fn () => Storage::fake('public'));
+
+    it('salva a capa enviada no cadastro em WebP', function () {
+        $local = Local::factory()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('eventos.store'), dadosEvento($local, ['capa' => UploadedFile::fake()->image('flyer.jpg', 1080, 1350)]))
+            ->assertRedirect(route('eventos.index'));
+
+        $capa = Evento::query()->sole()->capa;
+        expect($capa?->larguras)->toBe([480, 960, 1080])
+            ->and($capa?->altura)->toBe(1350);
+        Storage::disk('public')->assertExists($capa?->caminho(1080) ?? '');
+    });
+
+    it('troca a capa na edição e apaga os arquivos antigos', function () {
+        $evento = Evento::factory()->create();
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->post(route('eventos.update', $evento), [
+            ...dadosEvento($evento->local), '_method' => 'put', 'capa' => UploadedFile::fake()->image('a.jpg', 800, 800),
+        ])->assertSessionHasNoErrors();
+        $antiga = $evento->refresh()->capa;
+
+        $this->actingAs($admin)->post(route('eventos.update', $evento), [
+            ...dadosEvento($evento->local), '_method' => 'put', 'capa' => UploadedFile::fake()->image('b.jpg', 900, 900),
+        ])->assertSessionHasNoErrors();
+
+        expect($evento->refresh()->capa?->largura)->toBe(900);
+        Storage::disk('public')->assertMissing($antiga?->caminho(800) ?? '');
+    });
+
+    it('mantém a capa quando o formulário não envia arquivo, e remove quando pedido', function () {
+        $evento = Evento::factory()->create();
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->put(route('eventos.update', $evento), [
+            ...dadosEvento($evento->local), 'capa' => UploadedFile::fake()->image('a.jpg', 800, 800),
+        ]);
+
+        $this->actingAs($admin)->put(route('eventos.update', $evento), dadosEvento($evento->local));
+        expect($evento->refresh()->capa)->not->toBeNull();
+
+        $this->actingAs($admin)->put(route('eventos.update', $evento), [...dadosEvento($evento->local), 'remover_capa' => true]);
+        expect($evento->refresh()->capa)->toBeNull()
+            ->and(Storage::disk('public')->allFiles())->toBe([]);
+    });
+
+    it('recusa imagem pequena ou arquivo que não é imagem', function (Closure $arquivo) {
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('eventos.store'), dadosEvento(Local::factory()->create(), ['capa' => $arquivo()]))
+            ->assertSessionHasErrors('capa');
+
+        expect(Evento::query()->count())->toBe(0);
+    })->with([
+        'menor que 600 px' => [fn () => UploadedFile::fake()->image('a.jpg', 500, 500)],
+        'PDF' => [fn () => UploadedFile::fake()->create('a.pdf', 100, 'application/pdf')],
+        'SVG' => [fn () => UploadedFile::fake()->create('a.svg', 10, 'image/svg+xml')],
+    ]);
+
+    it('copia a capa ao duplicar, para cada evento ter a sua', function () {
+        $evento = Evento::factory()->create();
+        $admin = User::factory()->admin()->create();
+        $this->actingAs($admin)->put(route('eventos.update', $evento), [
+            ...dadosEvento($evento->local), 'capa' => UploadedFile::fake()->image('a.jpg', 800, 800),
+        ]);
+
+        $this->actingAs($admin)->post(route('eventos.duplicar', $evento));
+
+        $copia = Evento::query()->whereKeyNot($evento->id)->sole();
+        expect($copia->capa?->pasta)->not->toBe($evento->refresh()->capa?->pasta);
+        Storage::disk('public')->assertExists($copia->capa?->caminho(800) ?? '');
     });
 });
 

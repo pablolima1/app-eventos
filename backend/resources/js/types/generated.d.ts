@@ -102,7 +102,8 @@ status: App.Enums.StatusEvento,
 preco_tipo: App.Enums.PrecoTipo,
 preco_min: number | null,
 preco_max: number | null,
-capa_url: string | null,
+capa: App.Data.ImagemData | null,
+capa_do_local: boolean,
 em_destaque: boolean,
 local: App.Data.LocalResumoData,
 categorias: App.Data.CategoriaData[],
@@ -115,6 +116,13 @@ export type GrupoPerfilData = {
 chave: string,
 label: string,
 percentual: number,
+};
+export type ImagemData = {
+url: string,
+srcset: string,
+largura: number,
+altura: number,
+cor: string,
 };
 export type LocalData = {
 id: number,
@@ -168,6 +176,7 @@ latitude: number,
 longitude: number,
 instagram: string | null,
 verificado: boolean,
+capa: App.Data.ImagemData | null,
 };
 export type MinhaPresencaData = {
 status: App.Enums.StatusPresenca,

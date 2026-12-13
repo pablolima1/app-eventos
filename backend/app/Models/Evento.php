@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Casts\ImagemCast;
 use App\Enums\FonteEvento;
 use App\Enums\PrecoTipo;
 use App\Enums\StatusEvento;
+use App\Support\Imagem;
 use Carbon\CarbonImmutable;
 use Database\Factories\EventoFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -30,7 +32,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int|null $preco_min Centavos
  * @property int|null $preco_max Centavos
  * @property string|null $link_ingresso
- * @property string|null $capa_path
+ * @property Imagem|null $capa
  * @property StatusEvento $status
  * @property CarbonImmutable|null $destaque_ate
  * @property FonteEvento $fonte
@@ -49,7 +51,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  */
 #[Fillable([
     'cidade_id', 'local_id', 'titulo', 'slug', 'descricao', 'inicia_em', 'termina_em', 'preco_tipo', 'preco_min',
-    'preco_max', 'link_ingresso', 'capa_path', 'status', 'destaque_ate', 'fonte', 'fonte_url', 'criado_por',
+    'preco_max', 'link_ingresso', 'capa', 'status', 'destaque_ate', 'fonte', 'fonte_url', 'criado_por',
     'publicado_em',
 ])]
 final class Evento extends Model
@@ -79,6 +81,7 @@ final class Evento extends Model
     protected function casts(): array
     {
         return [
+            'capa' => ImagemCast::class,
             'inicia_em' => 'datetime',
             'termina_em' => 'datetime',
             'preco_tipo' => PrecoTipo::class,

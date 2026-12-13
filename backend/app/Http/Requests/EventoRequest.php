@@ -10,7 +10,9 @@ use App\Enums\PrecoTipo;
 use App\Enums\StatusEvento;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\File;
 
 /**
  * Validação de criação e edição de eventos. A autorização fica na EventoPolicy.
@@ -54,6 +56,8 @@ final class EventoRequest extends FormRequest
             'categoria_ids.*' => ['integer', 'distinct', 'exists:categorias,id'],
             'atracao_ids' => ['array'],
             'atracao_ids.*' => ['integer', 'distinct', Rule::exists('atracoes', 'id')->withoutTrashed()],
+            'capa' => ['nullable', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(15 * 1024)->dimensions(Rule::dimensions()->minWidth(600))],
+            'remover_capa' => ['boolean'],
         ];
     }
 
@@ -81,5 +85,15 @@ final class EventoRequest extends FormRequest
     public function toData(): EventoFormData
     {
         return EventoFormData::from($this->validated());
+    }
+
+    /**
+     * Nova capa enviada (null = manter a atual, a menos que `remover_capa` venha marcado).
+     */
+    public function capa(): ?UploadedFile
+    {
+        $arquivo = $this->file('capa');
+
+        return $arquivo instanceof UploadedFile ? $arquivo : null;
     }
 }
