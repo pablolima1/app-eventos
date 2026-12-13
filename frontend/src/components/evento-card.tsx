@@ -24,6 +24,26 @@ function SeloAoVivo() {
     );
 }
 
+/** Cidade do evento, discreta: a agenda mistura a cidade escolhida com as vizinhas. */
+function SeloCidade({
+    cidade,
+    className,
+}: {
+    cidade: string;
+    className?: string;
+}) {
+    return (
+        <span
+            className={cn(
+                'max-w-[45%] shrink-0 truncate rounded-full px-1.5 py-px text-[10px] leading-4 font-medium',
+                className,
+            )}
+        >
+            {cidade}
+        </span>
+    );
+}
+
 /** Card grande para eventos em destaque: a capa ocupa a tela, com as informações por cima. */
 export function EventoCardDestaque({ evento, prioridade }: Props) {
     const aoVivo = acontecendoAgora(evento.inicia_em, evento.termina_em);
@@ -49,6 +69,10 @@ export function EventoCardDestaque({ evento, prioridade }: Props) {
                 </span>
                 {aoVivo && <SeloAoVivo />}
             </div>
+            <SeloCidade
+                cidade={evento.local.cidade}
+                className="absolute top-3 right-3 bg-black/50 px-2.5 py-1 text-[11px] text-white backdrop-blur-md"
+            />
             <div className="absolute inset-x-0 bottom-0 p-5">
                 <p className="text-sm font-semibold text-primary">
                     {quando(evento.inicia_em)}
@@ -112,14 +136,20 @@ export function EventoCard({ evento, prioridade }: Props) {
                 )}
             </div>
             <div className="flex min-w-0 flex-1 flex-col py-0.5">
-                <p
-                    className={cn(
-                        'text-xs font-semibold tracking-wide uppercase',
-                        cancelado ? 'text-danger' : 'text-primary',
-                    )}
-                >
-                    {cancelado ? 'Cancelado' : hora(evento.inicia_em)}
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                    <p
+                        className={cn(
+                            'text-xs font-semibold tracking-wide uppercase',
+                            cancelado ? 'text-danger' : 'text-primary',
+                        )}
+                    >
+                        {cancelado ? 'Cancelado' : hora(evento.inicia_em)}
+                    </p>
+                    <SeloCidade
+                        cidade={evento.local.cidade}
+                        className="bg-surface-2 text-muted"
+                    />
+                </div>
                 <h3
                     className={cn(
                         'mt-0.5 line-clamp-2 text-base leading-snug font-semibold',
