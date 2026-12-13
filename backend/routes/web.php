@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AtracaoController;
+use App\Http\Controllers\CidadeController;
 use App\Http\Controllers\DenunciaController;
 use App\Http\Controllers\EventoController;
 use App\Http\Controllers\LocalController;
@@ -24,6 +25,8 @@ Route::middleware(['auth', 'verified', 'can:acessar-painel'])->group(function ()
     Route::resource('atracoes', AtracaoController::class)
         ->parameters(['atracoes' => 'atracao'])
         ->except('show');
+
+    Route::resource('cidades', CidadeController::class)->except('show');
 
     Route::get('denuncias', [DenunciaController::class, 'index'])->name('denuncias.index');
     Route::get('denuncias/{denuncia}', [DenunciaController::class, 'show'])->name('denuncias.show');

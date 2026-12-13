@@ -67,6 +67,26 @@ latitude: number,
 longitude: number,
 raio_km: number,
 };
+export type CidadeFormData = {
+nome: string,
+uf: App.Enums.Uf,
+latitude: number,
+longitude: number,
+raio_km: number,
+ativa: boolean,
+};
+export type CidadePainelData = {
+id: number,
+nome: string,
+slug: string,
+uf: App.Enums.Uf,
+latitude: number,
+longitude: number,
+raio_km: number,
+ativa: boolean,
+locais_count: number | null,
+eventos_futuros_count: number | null,
+};
 export type DenunciaFiltrosData = {
 situacao: App.Enums.SituacaoDenuncia,
 tipo: App.Enums.TipoAlvoDenuncia | null,
