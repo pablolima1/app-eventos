@@ -15,10 +15,18 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Usuário de desenvolvimento: teste@exemplo.com.br / password
-        User::factory()->create([
+        $this->call([CidadeSeeder::class, CategoriaSeeder::class]);
+
+        if (! app()->environment('local')) {
+            return;
+        }
+
+        // Usuário de desenvolvimento (admin do painel): teste@exemplo.com.br / password
+        User::factory()->admin()->create([
             'name' => 'Usuário de Teste',
             'email' => 'teste@exemplo.com.br',
         ]);
+
+        $this->call(DemoSeeder::class);
     }
 }

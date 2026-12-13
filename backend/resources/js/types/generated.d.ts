@@ -10,8 +10,22 @@ created_at: string,
 };
 }
 namespace Enums {
+export type FonteEvento = 'manual' | 'instagram' | 'parceiro';
+export type Genero = 'mulher' | 'homem' | 'nao_binario' | 'prefiro_nao_dizer';
+export type MotivoDenuncia = 'assedio' | 'perfil_falso' | 'menor_de_idade' | 'conteudo_improprio' | 'spam' | 'outro';
+export type PapelUsuario = 'usuario' | 'moderador' | 'admin';
+export type PrecoTipo = 'gratuito' | 'pago' | 'nao_informado';
+export type ProvedorSocial = 'google' | 'apple';
 export type SortDirection = 'asc' | 'desc';
+export type StatusDenuncia = 'aberta' | 'em_analise' | 'resolvida' | 'descartada';
+export type StatusEvento = 'rascunho' | 'publicado' | 'cancelado';
+export type StatusPresenca = 'vou' | 'talvez';
+export type StatusUsuario = 'ativo' | 'suspenso' | 'banido';
+export type TipoAcaoModeracao = 'advertencia' | 'suspensao' | 'banimento' | 'remocao_conteudo' | 'reativacao';
+export type TipoAtracao = 'banda' | 'dj' | 'artista' | 'outro';
+export type TipoDocumentoLegal = 'termos_uso' | 'privacidade';
 export type Uf = 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';
+export type Visibilidade = 'anonima' | 'todos' | 'quem_sigo' | 'mutuos';
 }
 }
 declare namespace Illuminate {

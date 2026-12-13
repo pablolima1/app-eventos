@@ -2,8 +2,13 @@
 
 namespace App\Providers;
 
+use App\Models\Evento;
+use App\Models\Local;
+use App\Models\Presenca;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -51,6 +56,14 @@ class AppServiceProvider extends ServiceProvider
 
         // Em desenvolvimento, acusa lazy loading (N+1), atributos inexistentes etc.
         Model::shouldBeStrict(! app()->isProduction());
+
+        // Tipos polimórficos (denúncias, tokens do Sanctum) gravados com nome curto, não com a classe.
+        Relation::enforceMorphMap([
+            'user' => User::class,
+            'presenca' => Presenca::class,
+            'evento' => Evento::class,
+            'local' => Local::class,
+        ]);
 
         DB::prohibitDestructiveCommands(
             app()->isProduction(),

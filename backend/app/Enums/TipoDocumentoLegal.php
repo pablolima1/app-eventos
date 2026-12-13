@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums;
+
+use Spatie\TypeScriptTransformer\Attributes\TypeScript;
+
+#[TypeScript]
+enum TipoDocumentoLegal: string
+{
+    case TermosUso = 'termos_uso';
+    case Privacidade = 'privacidade';
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::TermosUso => 'Termos de uso',
+            self::Privacidade => 'Política de privacidade',
+        };
+    }
+
+    /**
+     * Opções para selects no front.
+     *
+     * @return list<array{value: string, label: string}>
+     */
+    public static function options(): array
+    {
+        return array_map(
+            fn (self $item): array => ['value' => $item->value, 'label' => $item->label()],
+            self::cases(),
+        );
+    }
+}

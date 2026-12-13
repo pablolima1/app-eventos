@@ -2,6 +2,8 @@
 
 namespace Database\Factories;
 
+use App\Enums\Genero;
+use App\Enums\PapelUsuario;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -30,6 +32,8 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'data_nascimento' => fake()->dateTimeBetween('-60 years', '-18 years'),
+            'genero' => fake()->randomElement(Genero::cases()),
             'two_factor_secret' => null,
             'two_factor_recovery_codes' => null,
             'two_factor_confirmed_at' => null,
@@ -44,6 +48,28 @@ class UserFactory extends Factory
         return $this->state(fn (array $attributes) => [
             'email_verified_at' => null,
         ]);
+    }
+
+    /**
+     * Usuário que entrou pelo app (Google ou telefone) e ainda não completou o perfil.
+     */
+    public function semPerfil(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'password' => null,
+            'data_nascimento' => null,
+            'genero' => null,
+        ]);
+    }
+
+    public function moderador(): static
+    {
+        return $this->state(fn (array $attributes) => ['papel' => PapelUsuario::Moderador]);
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => ['papel' => PapelUsuario::Admin]);
     }
 
     /**
