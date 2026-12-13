@@ -19,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $documento_legal_id
  * @property CarbonImmutable $aceito_em
  * @property string|null $ip
+ * @property-read User $user
+ * @property-read DocumentoLegal $documentoLegal
  */
 #[Fillable(['user_id', 'documento_legal_id', 'aceito_em', 'ip'])]
 final class Consentimento extends Model

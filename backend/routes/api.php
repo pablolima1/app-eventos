@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoriaController;
 use App\Http\Controllers\Api\V1\CidadeController;
+use App\Http\Controllers\Api\V1\ContaController;
+use App\Http\Controllers\Api\V1\DocumentoLegalController;
 use App\Http\Controllers\Api\V1\EventoController;
 use App\Http\Controllers\Api\V1\PerfilController;
 use App\Http\Controllers\Api\V1\PresencaController;
@@ -27,6 +29,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::get('eventos/{slug}/capa', [EventoController::class, 'capa'])->name('eventos.capa');
     Route::post('eventos/{slug}/visualizacoes', [PresencaController::class, 'visualizar'])->name('eventos.visualizacoes');
 
+    // Termos de uso e política de privacidade em vigor.
+    Route::get('legal', [DocumentoLegalController::class, 'index'])->name('legal.index');
+    Route::get('legal/{tipo}', [DocumentoLegalController::class, 'show'])->name('legal.show');
+
     // Login: sem senha, por código no celular ou Google.
     Route::prefix('auth')->name('auth.')->middleware('throttle:login-app')->group(function () {
         Route::post('telefone/codigo', [AuthController::class, 'enviarCodigo'])->name('telefone.codigo');
@@ -39,7 +45,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
         Route::get('eu', [PerfilController::class, 'show'])->name('eu.show');
         Route::patch('eu', [PerfilController::class, 'update'])->name('eu.update');
+        Route::delete('eu', [ContaController::class, 'excluir'])->name('eu.destroy');
         Route::get('eu/agenda', [PresencaController::class, 'minhaAgenda'])->name('eu.agenda');
+        Route::post('eu/termos', [ContaController::class, 'aceitarTermos'])->name('eu.termos');
+        Route::get('eu/dados', [ContaController::class, 'exportar'])->name('eu.dados')->middleware('throttle:6,1');
 
         Route::put('eventos/{slug}/presenca', [PresencaController::class, 'update'])->name('eventos.presenca.update');
         Route::delete('eventos/{slug}/presenca', [PresencaController::class, 'destroy'])->name('eventos.presenca.destroy');

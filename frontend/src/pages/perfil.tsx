@@ -1,11 +1,29 @@
-import { LogIn, LogOut } from 'lucide-react';
-import { Link } from 'react-router';
+import {
+    ChevronRight,
+    Download,
+    FileText,
+    LogIn,
+    LogOut,
+    ShieldCheck,
+    Trash2,
+} from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/avatar';
 import { Botao, Girando } from '@/components/botao';
 import { EstadoVazio } from '@/components/estado-vazio';
+import { Painel } from '@/components/painel';
 import { PerfilForm } from '@/components/perfil-form';
-import { usePerfil, useSair } from '@/lib/consultas';
+import {
+    baixarMeusDados,
+    useExcluirConta,
+    usePerfil,
+    useSair,
+} from '@/lib/consultas';
+import { cn } from '@/lib/utils';
 import { rotas } from '@/lib/rotas';
 import { useToken } from '@/lib/sessao';
 
@@ -67,6 +85,8 @@ export default function PerfilPage() {
                 onSalvo={() => toast.success('Perfil atualizado')}
             />
 
+            <SecaoPrivacidade />
+
             <Botao
                 variante="fantasma"
                 className="mt-6 mb-8 w-full text-danger"
@@ -76,5 +96,139 @@ export default function PerfilPage() {
                 <LogOut className="size-5" /> Sair
             </Botao>
         </div>
+    );
+}
+
+/** Documentos e direitos da LGPD: ler os termos, baixar os dados e excluir a conta. */
+function SecaoPrivacidade() {
+    const navigate = useNavigate();
+    const excluir = useExcluirConta();
+    const [baixando, setBaixando] = useState(false);
+    const [confirmar, setConfirmar] = useState(false);
+
+    const baixar = () => {
+        setBaixando(true);
+        baixarMeusDados()
+            .then(() => toast.success('Arquivo baixado'))
+            .catch(() => toast.error('Não deu para baixar. Tente de novo.'))
+            .finally(() => setBaixando(false));
+    };
+
+    return (
+        <section className="mt-10">
+            <h2 className="mb-2 text-sm font-semibold text-muted">
+                Privacidade
+            </h2>
+            <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-surface">
+                <Item icone={FileText} para={rotas.termos}>
+                    Termos de uso
+                </Item>
+                <Item icone={ShieldCheck} para={rotas.privacidade}>
+                    Política de privacidade
+                </Item>
+                <Item icone={Download} onClick={baixar} carregando={baixando}>
+                    Baixar meus dados
+                </Item>
+                <Item icone={Trash2} onClick={() => setConfirmar(true)} perigo>
+                    Excluir conta
+                </Item>
+            </ul>
+
+            <Painel
+                aberto={confirmar}
+                onFechar={() => setConfirmar(false)}
+                titulo="Excluir sua conta?"
+            >
+                <p className="text-muted">
+                    Suas presenças, quem você segue e seus bloqueios são
+                    apagados, e seus dados pessoais deixam de existir no app.
+                    Não dá para desfazer.
+                </p>
+                <p className="mt-3 text-muted">
+                    Se quiser uma cópia, baixe seus dados antes.
+                </p>
+                <div className="mt-6 space-y-2">
+                    <Botao
+                        tamanho="lg"
+                        className="w-full bg-danger shadow-danger/40"
+                        carregando={excluir.isPending}
+                        onClick={() =>
+                            excluir.mutate(undefined, {
+                                onSuccess: () => {
+                                    toast.success('Sua conta foi excluída.');
+                                    void navigate(rotas.agenda, {
+                                        replace: true,
+                                    });
+                                },
+                                onError: () =>
+                                    toast.error(
+                                        'Não deu para excluir. Tente de novo.',
+                                    ),
+                            })
+                        }
+                    >
+                        Excluir minha conta
+                    </Botao>
+                    <Botao
+                        variante="fantasma"
+                        className="w-full"
+                        onClick={() => setConfirmar(false)}
+                    >
+                        Cancelar
+                    </Botao>
+                </div>
+            </Painel>
+        </section>
+    );
+}
+
+function Item({
+    icone: Icone,
+    para,
+    onClick,
+    carregando = false,
+    perigo = false,
+    children,
+}: {
+    icone: LucideIcon;
+    para?: string;
+    onClick?: () => void;
+    carregando?: boolean;
+    perigo?: boolean;
+    children: ReactNode;
+}) {
+    const classe = cn(
+        'flex min-h-13 w-full items-center gap-3 px-4 text-left font-medium active:bg-surface-2 disabled:opacity-60',
+        perigo && 'text-danger',
+    );
+    const conteudo = (
+        <>
+            {carregando ? (
+                <Girando className="size-5" />
+            ) : (
+                <Icone className="size-5 shrink-0" />
+            )}
+            <span className="flex-1">{children}</span>
+            {para && <ChevronRight className="size-5 text-muted" />}
+        </>
+    );
+
+    return (
+        <li>
+            {para ? (
+                <Link to={para} className={classe}>
+                    {conteudo}
+                </Link>
+            ) : (
+                <button
+                    type="button"
+                    onClick={onClick}
+                    disabled={carregando}
+                    className={classe}
+                >
+                    {conteudo}
+                </button>
+            )}
+        </li>
     );
 }

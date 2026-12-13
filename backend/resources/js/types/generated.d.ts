@@ -44,6 +44,13 @@ latitude: number,
 longitude: number,
 raio_km: number,
 };
+export type DocumentoLegalData = {
+tipo: App.Enums.TipoDocumentoLegal,
+titulo: string,
+versao: string,
+publicado_em: string | null,
+html: string | null,
+};
 export type EventoData = {
 id: number,
 titulo: string,
@@ -195,6 +202,7 @@ avatar_url: string | null,
 cidade: string | null,
 visibilidade_padrao: App.Enums.Visibilidade,
 perfil_completo: boolean,
+termos_pendentes: boolean,
 };
 export type PerfilFormData = {
 nome?: string,

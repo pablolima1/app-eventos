@@ -26,19 +26,26 @@ final class PresencaService
 
     public function __construct(
         private readonly PresencaRepositoryInterface $presencaRepository,
+        private readonly DocumentoLegalService $documentoLegalService,
     ) {}
 
     /**
      * Gênero e idade são copiados do perfil no momento da confirmação: o perfil do público
      * não muda se a pessoa editar o perfil depois.
      *
-     * @throws ValidationException quando o perfil está incompleto ou o evento não aceita mais presenças
+     * @throws ValidationException quando o perfil está incompleto, faltam aceitar os termos ou o evento não aceita mais presenças
      */
     public function confirmar(User $user, Evento $evento, PresencaFormData $dados): Presenca
     {
         if (! PerfilData::completo($user) || $user->data_nascimento === null || $user->genero === null) {
             throw ValidationException::withMessages([
                 'perfil' => 'Complete seu perfil (nome, data de nascimento e gênero) para confirmar presença.',
+            ]);
+        }
+
+        if ($this->documentoLegalService->temPendentes($user)) {
+            throw ValidationException::withMessages([
+                'termos' => 'Aceite os termos de uso e a política de privacidade para confirmar presença.',
             ]);
         }
 

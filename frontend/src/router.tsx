@@ -1,8 +1,27 @@
-import { createBrowserRouter, Outlet, ScrollRestoration } from 'react-router';
+import {
+    createBrowserRouter,
+    Navigate,
+    Outlet,
+    ScrollRestoration,
+    useLocation,
+} from 'react-router';
 import { AppLayout } from '@/components/app-layout';
+import { usePerfil } from '@/lib/consultas';
+import { rotas, telasLivresDeAceite } from '@/lib/rotas';
 import AgendaPage from '@/pages/agenda';
 
 function Raiz() {
+    const perfil = usePerfil();
+    const { pathname, search } = useLocation();
+
+    // Termos ou política mudaram: pede o novo aceite antes de seguir usando a conta.
+    if (
+        perfil.data?.termos_pendentes &&
+        !telasLivresDeAceite.includes(pathname)
+    ) {
+        return <Navigate to={rotas.aceitarTermos(pathname + search)} replace />;
+    }
+
     return (
         <>
             <ScrollRestoration />
@@ -52,6 +71,26 @@ export const router = createBrowserRouter([
                 lazy: async () => ({
                     Component: (await import('@/pages/completar-perfil'))
                         .default,
+                }),
+            },
+            {
+                path: 'termos',
+                lazy: async () => ({
+                    Component: (await import('@/pages/documento-legal'))
+                        .TermosPage,
+                }),
+            },
+            {
+                path: 'privacidade',
+                lazy: async () => ({
+                    Component: (await import('@/pages/documento-legal'))
+                        .PrivacidadePage,
+                }),
+            },
+            {
+                path: 'termos/aceitar',
+                lazy: async () => ({
+                    Component: (await import('@/pages/aceitar-termos')).default,
                 }),
             },
             {

@@ -66,4 +66,12 @@ return [
 
     'idade_minima' => 18,
 
+    // Dados do responsável que entram nos termos de uso e na política de privacidade (LegalSeeder).
+    // Mudar depois de publicado exige nova versão dos documentos, com novo aceite.
+    'legal' => [
+        'controlador' => env('LEGAL_CONTROLADOR', '[RAZÃO SOCIAL OU NOME], inscrito no CNPJ/CPF [NÚMERO]'),
+        'contato' => env('LEGAL_CONTATO', '[E-MAIL DE PRIVACIDADE]'),
+        'foro' => env('LEGAL_FORO', '[CIDADE/UF]'),
+    ],
+
 ];

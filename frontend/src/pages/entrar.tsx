@@ -5,9 +5,16 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Botao } from '@/components/botao';
+import { CaixaAceite } from '@/components/caixa-aceite';
 import { Campo } from '@/components/campo';
 import { ApiError } from '@/lib/api';
-import { useEntrarComTelefone, usePedirCodigo } from '@/lib/consultas';
+import {
+    useAceitarTermos,
+    useDocumentosLegais,
+    useEntrarComTelefone,
+    usePedirCodigo,
+    versoesDos,
+} from '@/lib/consultas';
 import { mascaraCelular } from '@/lib/formatters';
 import { destinoSeguro, rotas } from '@/lib/rotas';
 import { cn, vibrar } from '@/lib/utils';
@@ -25,8 +32,11 @@ export default function EntrarPage() {
     const [etapa, setEtapa] = useState<'telefone' | 'codigo'>('telefone');
     const [codigo, setCodigo] = useState('');
     const [espera, setEspera] = useState(0);
+    const [aceite, setAceite] = useState(false);
     const pedir = usePedirCodigo();
     const entrar = useEntrarComTelefone();
+    const documentos = useDocumentosLegais();
+    const aceitar = useAceitarTermos();
     const digitos = telefone.replace(/\D/g, '');
 
     useEffect(() => {
@@ -57,12 +67,36 @@ export default function EntrarPage() {
             {
                 onSuccess: (sessao) => {
                     vibrar(20);
-                    void navigate(
-                        sessao.usuario.perfil_completo
-                            ? voltar
-                            : rotas.completarPerfil(voltar),
-                        { replace: true },
-                    );
+                    const seguir = () =>
+                        void navigate(
+                            sessao.usuario.perfil_completo
+                                ? voltar
+                                : rotas.completarPerfil(voltar),
+                            { replace: true },
+                        );
+
+                    if (!sessao.usuario.termos_pendentes) {
+                        seguir();
+
+                        return;
+                    }
+
+                    // A caixa marcada antes do código vale como aceite das versões em vigor.
+                    if (!documentos.data) {
+                        void navigate(rotas.aceitarTermos(voltar), {
+                            replace: true,
+                        });
+
+                        return;
+                    }
+
+                    aceitar.mutate(versoesDos(documentos.data), {
+                        onSuccess: seguir,
+                        onError: () =>
+                            void navigate(rotas.aceitarTermos(voltar), {
+                                replace: true,
+                            }),
+                    });
                 },
                 onError: () => {
                     vibrar(60);
@@ -130,20 +164,17 @@ export default function EntrarPage() {
                             />
                         </div>
 
-                        <div className="mt-auto pt-8 pb-4">
+                        <div className="mt-auto space-y-4 pt-8 pb-4">
+                            <CaixaAceite marcada={aceite} onMudar={setAceite} />
                             <Botao
                                 type="submit"
                                 tamanho="lg"
                                 className="w-full"
-                                disabled={digitos.length !== 11}
+                                disabled={digitos.length !== 11 || !aceite}
                                 carregando={pedir.isPending}
                             >
                                 Receber código
                             </Botao>
-                            <p className="mt-4 text-center text-xs text-muted">
-                                Ao entrar, você concorda com os Termos de Uso e
-                                a Política de Privacidade.
-                            </p>
                         </div>
                     </motion.form>
                 ) : (
@@ -224,7 +255,9 @@ export default function EntrarPage() {
                                 tamanho="lg"
                                 className="w-full"
                                 disabled={codigo.length !== 6}
-                                carregando={entrar.isPending}
+                                carregando={
+                                    entrar.isPending || aceitar.isPending
+                                }
                                 onClick={() => conferir(codigo)}
                             >
                                 Entrar

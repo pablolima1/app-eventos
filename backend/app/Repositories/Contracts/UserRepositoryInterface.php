@@ -40,4 +40,22 @@ interface UserRepositoryInterface
     public function vincularContaSocial(User $user, ProvedorSocial $provedor, string $provedorId, ?string $email): void;
 
     public function criarToken(User $user, string $dispositivo): string;
+
+    /**
+     * Carrega tudo o que a pessoa pode baixar sobre si (LGPD, art. 18): presenças, aceites, contas
+     * vinculadas, quem ela segue, locais seguidos e bloqueios.
+     */
+    public function carregarParaExportacao(User $user): User;
+
+    /**
+     * Apaga os vínculos sociais da conta: curtidas, seguidores (nos dois sentidos), bloqueios (nos dois
+     * sentidos), locais seguidos, contas Google/Apple e todos os tokens. Presenças ficam a cargo do serviço.
+     */
+    public function removerVinculos(User $user): void;
+
+    /**
+     * Apaga os dados pessoais da linha (nome, contato, nascimento, gênero, Instagram...) e faz o soft delete.
+     * A linha fica para denúncias e ações de moderação não perderem o histórico.
+     */
+    public function anonimizarEExcluir(User $user): void;
 }

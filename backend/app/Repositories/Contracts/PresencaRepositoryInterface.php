@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Repositories\Eloquent\PresencaRepository;
 use Illuminate\Container\Attributes\Bind;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 #[Bind(PresencaRepository::class)]
 interface PresencaRepositoryInterface
@@ -22,6 +23,13 @@ interface PresencaRepositoryInterface
     public function save(Evento $evento, User $user, array $attributes): Presenca;
 
     public function delete(Presenca $presenca): void;
+
+    /**
+     * Apaga todas as presenças do usuário e devolve os eventos afetados (para recalcular totais e termômetro).
+     *
+     * @return Collection<int, Evento>
+     */
+    public function deleteAllForUser(User $user): Collection;
 
     /**
      * Recalcula total_vou e total_talvez do evento a partir das presenças.

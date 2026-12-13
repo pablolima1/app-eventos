@@ -34,6 +34,7 @@ final class AuthService
         private readonly UserRepositoryInterface $userRepository,
         private readonly EnviadorDeCodigo $enviadorDeCodigo,
         private readonly VerificadorGoogle $verificadorGoogle,
+        private readonly DocumentoLegalService $documentoLegalService,
     ) {}
 
     /**
@@ -173,7 +174,7 @@ final class AuthService
         return new SessaoData(
             token: $this->userRepository->criarToken($user, $dispositivo),
             novo_usuario: $novo,
-            usuario: PerfilData::fromModel($user),
+            usuario: PerfilData::fromModel($user, $this->documentoLegalService->temPendentes($user)),
         );
     }
 

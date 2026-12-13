@@ -10,7 +10,21 @@ export const rotas = {
     entrar: (voltar?: string) =>
         voltar ? `/entrar?voltar=${encodeURIComponent(voltar)}` : '/entrar',
     evento: (slug: string) => `/e/${slug}`,
+    termos: '/termos',
+    privacidade: '/privacidade',
+    aceitarTermos: (voltar?: string) =>
+        voltar
+            ? `/termos/aceitar?voltar=${encodeURIComponent(voltar)}`
+            : '/termos/aceitar',
 };
+
+/** Telas que abrem mesmo com termos pendentes (para a pessoa conseguir ler e aceitar). */
+export const telasLivresDeAceite = [
+    '/termos',
+    '/privacidade',
+    '/termos/aceitar',
+    '/entrar',
+];
 
 /** Só aceita voltar para uma tela do próprio app (evita redirecionar para outro site). */
 export function destinoSeguro(voltar: string | null): string {

@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { api, apiArquivo } from '@/lib/api';
 import { idDoDispositivo } from '@/lib/armazenamento';
-import { definirToken, useToken } from '@/lib/sessao';
+import { definirToken, tokenAtual, useToken } from '@/lib/sessao';
 import type { FiltrosAgenda, Paginado, RespostaPresenca } from '@/lib/tipos';
 
 export const chaves = {
@@ -18,6 +18,9 @@ export const chaves = {
     quemVai: (slug: string) => ['quem-vai', slug] as const,
     minhaAgenda: ['minha-agenda'] as const,
     perfil: ['perfil'] as const,
+    legal: ['legal'] as const,
+    documentoLegal: (tipo: App.Enums.TipoDocumentoLegal) =>
+        ['legal', tipo] as const,
 };
 
 const HORA = 60 * 60 * 1000;
@@ -102,17 +105,87 @@ export function usePerfil() {
     });
 }
 
-/** Registra a visualização uma vez por abertura da página (o servidor conta uma por dia). */
 /** Capa do evento (ou foto do local) com CORS, para desenhar no Story. */
 export function capaParaStory(slug: string): Promise<Blob> {
     return apiArquivo(`/eventos/${slug}/capa`);
 }
 
+/** Registra a visualização uma vez por abertura da página (o servidor conta uma por dia). */
 export function registrarVisualizacao(slug: string): void {
     void api(`/eventos/${slug}/visualizacoes`, {
         method: 'POST',
         body: { dispositivo: idDoDispositivo() },
     }).catch(() => undefined);
+}
+
+/** Versão em vigor dos termos e da política (sem o texto). */
+export function useDocumentosLegais() {
+    return useQuery({
+        queryKey: chaves.legal,
+        queryFn: ({ signal }) =>
+            api<App.Data.DocumentoLegalData[]>('/legal', { signal }),
+        staleTime: HORA,
+    });
+}
+
+export function useDocumentoLegal(tipo: App.Enums.TipoDocumentoLegal) {
+    return useQuery({
+        queryKey: chaves.documentoLegal(tipo),
+        queryFn: ({ signal }) =>
+            api<App.Data.DocumentoLegalData>(`/legal/${tipo}`, { signal }),
+        staleTime: HORA,
+    });
+}
+
+/** Versões lidas, no formato que a API espera ({ termos_uso: "1.0", ... }). */
+export function versoesDos(
+    documentos: App.Data.DocumentoLegalData[],
+): Partial<Record<App.Enums.TipoDocumentoLegal, string>> {
+    return Object.fromEntries(
+        documentos.map((documento) => [documento.tipo, documento.versao]),
+    );
+}
+
+export function useAceitarTermos() {
+    const cliente = useQueryClient();
+
+    return useMutation({
+        mutationFn: (versoes: Partial<Record<string, string>>) =>
+            api<App.Data.PerfilData>('/eu/termos', {
+                method: 'POST',
+                body: { versoes },
+            }),
+        onSuccess: (perfil) =>
+            cliente.setQueryData([...chaves.perfil, tokenAtual()], perfil),
+        onError: () =>
+            void cliente.invalidateQueries({ queryKey: chaves.legal }),
+    });
+}
+
+/** Baixa o arquivo meus-dados.json com tudo o que o app guarda sobre a pessoa. */
+export async function baixarMeusDados(): Promise<void> {
+    const dados = await api<unknown>('/eu/dados');
+    const arquivo = new Blob([JSON.stringify(dados, null, 2)], {
+        type: 'application/json',
+    });
+    const url = URL.createObjectURL(arquivo);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'meus-dados.json';
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function useExcluirConta() {
+    const cliente = useQueryClient();
+
+    return useMutation({
+        mutationFn: () => api<undefined>('/eu', { method: 'DELETE' }),
+        onSuccess: () => {
+            definirToken(null);
+            cliente.clear();
+        },
+    });
 }
 
 export function usePedirCodigo() {

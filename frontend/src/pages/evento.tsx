@@ -778,6 +778,11 @@ function BarraDeAcao({
                 onError: (erro) => {
                     if (erro instanceof ApiError && erro.campo('perfil')) {
                         void navigate(rotas.completarPerfil(aqui));
+                    } else if (
+                        erro instanceof ApiError &&
+                        erro.campo('termos')
+                    ) {
+                        void navigate(rotas.aceitarTermos(aqui));
                     } else {
                         toast.error(
                             erro instanceof ApiError

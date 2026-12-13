@@ -92,3 +92,43 @@
         transition-duration: 1ms !important;
     }
 }
+
+/* Texto dos termos e da política (HTML gerado do Markdown pela API). */
+@utility texto-legal {
+    @apply text-[15px] leading-relaxed text-foreground/90;
+
+    & h2 {
+        @apply mt-8 mb-3 font-display text-xl font-bold text-foreground;
+    }
+
+    & p,
+    & ul,
+    & table {
+        @apply mb-4;
+    }
+
+    & ul {
+        @apply list-disc space-y-1.5 pl-5;
+    }
+
+    & strong {
+        @apply font-semibold text-foreground;
+    }
+
+    & a {
+        @apply text-primary underline;
+    }
+
+    & table {
+        @apply block w-full overflow-x-auto text-sm;
+    }
+
+    & th,
+    & td {
+        @apply border-b border-border px-2 py-2 text-left align-top;
+    }
+
+    & th {
+        @apply font-semibold text-foreground;
+    }
+}

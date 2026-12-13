@@ -15,7 +15,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([CidadeSeeder::class, CategoriaSeeder::class]);
+        $this->call([CidadeSeeder::class, CategoriaSeeder::class, LegalSeeder::class]);
 
         if (! app()->environment('local')) {
             return;

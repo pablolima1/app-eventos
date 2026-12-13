@@ -112,7 +112,7 @@ O push no iOS só funciona se o usuário adicionar o app à tela inicial. Incent
 - [x] Termômetro e perfil do público agregado
 - [x] Compartilhar no Story
 - [ ] Painel administrativo: cidades, locais, eventos, atrações, moderação e denúncias
-- [ ] Termos de uso e política de privacidade (LGPD)
+- [x] Termos de uso e política de privacidade (LGPD): aceite versionado, baixar meus dados e excluir conta. Textos em `backend/database/seeders/legal/`, a revisar por advogado antes do lançamento
 
 **Fica para depois:** Match de rolê, check-in no local, grupos de amigos, avaliações, painel dos locais, cupons e ingressos.
 

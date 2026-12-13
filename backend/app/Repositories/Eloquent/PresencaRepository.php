@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Repositories\Contracts\PresencaRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
@@ -32,6 +33,17 @@ final class PresencaRepository implements PresencaRepositoryInterface
     public function delete(Presenca $presenca): void
     {
         $presenca->delete();
+    }
+
+    public function deleteAllForUser(User $user): Collection
+    {
+        $eventos = Evento::query()
+            ->whereIn('id', Presenca::query()->where('user_id', $user->id)->select('evento_id'))
+            ->get();
+
+        Presenca::query()->where('user_id', $user->id)->delete();
+
+        return $eventos;
     }
 
     public function refreshTotals(Evento $evento): void

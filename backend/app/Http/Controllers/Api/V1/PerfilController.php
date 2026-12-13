@@ -8,6 +8,7 @@ use App\Data\PerfilData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\PerfilRequest;
 use App\Models\User;
+use App\Services\DocumentoLegalService;
 use App\Services\PerfilService;
 use Illuminate\Container\Attributes\CurrentUser;
 
@@ -18,15 +19,19 @@ final class PerfilController extends Controller
 {
     public function __construct(
         private readonly PerfilService $perfilService,
+        private readonly DocumentoLegalService $documentoLegalService,
     ) {}
 
     public function show(#[CurrentUser] User $user): PerfilData
     {
-        return PerfilData::fromModel($this->perfilService->carregar($user));
+        return PerfilData::fromModel($this->perfilService->carregar($user), $this->documentoLegalService->temPendentes($user));
     }
 
     public function update(PerfilRequest $request, #[CurrentUser] User $user): PerfilData
     {
-        return PerfilData::fromModel($this->perfilService->atualizar($user, $request->toData()));
+        return PerfilData::fromModel(
+            $this->perfilService->atualizar($user, $request->toData()),
+            $this->documentoLegalService->temPendentes($user),
+        );
     }
 }

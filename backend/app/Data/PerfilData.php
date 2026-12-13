@@ -14,6 +14,8 @@ use Spatie\LaravelData\Data;
 /**
  * Perfil do próprio usuário no app (GET /api/v1/eu). Só o dono vê telefone e data de nascimento.
  * Espera a relação `cidade` carregada (ou cidade_id nulo).
+ *
+ * `termos_pendentes`: há termos de uso ou política de privacidade em vigor que a pessoa ainda não aceitou.
  */
 final class PerfilData extends Data
 {
@@ -30,9 +32,10 @@ final class PerfilData extends Data
         public ?string $cidade,
         public Visibilidade $visibilidade_padrao,
         public bool $perfil_completo,
+        public bool $termos_pendentes,
     ) {}
 
-    public static function fromModel(User $user): self
+    public static function fromModel(User $user, bool $termosPendentes): self
     {
         return new self(
             public_id: $user->public_id,
@@ -47,6 +50,7 @@ final class PerfilData extends Data
             cidade: $user->cidade_id !== null ? $user->cidade?->slug : null,
             visibilidade_padrao: $user->visibilidade_padrao,
             perfil_completo: self::completo($user),
+            termos_pendentes: $termosPendentes,
         );
     }
 
