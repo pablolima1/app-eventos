@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace App\Repositories\Eloquent;
 
 use App\Enums\ProvedorSocial;
+use App\Enums\StatusUsuario;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 final class UserRepository implements UserRepositoryInterface
@@ -111,5 +114,77 @@ final class UserRepository implements UserRepositoryInterface
         ])->save();
 
         $user->delete();
+    }
+
+    public function findActiveByPublicId(string $publicId): ?User
+    {
+        return User::query()
+            ->where('public_id', $publicId)
+            ->where('status', StatusUsuario::Ativo)
+            ->first();
+    }
+
+    public function isBlockedBetween(User $a, User $b): bool
+    {
+        return DB::table('bloqueios')
+            ->where(fn (QueryBuilder $query) => $query->where('bloqueador_id', $a->id)->where('bloqueado_id', $b->id))
+            ->orWhere(fn (QueryBuilder $query) => $query->where('bloqueador_id', $b->id)->where('bloqueado_id', $a->id))
+            ->exists();
+    }
+
+    public function follows(User $seguidor, User $seguido): bool
+    {
+        return DB::table('seguidores')
+            ->where('seguidor_id', $seguidor->id)
+            ->where('seguido_id', $seguido->id)
+            ->exists();
+    }
+
+    public function follow(User $seguidor, User $seguido): void
+    {
+        DB::table('seguidores')->insertOrIgnore(['seguidor_id' => $seguidor->id, 'seguido_id' => $seguido->id, 'created_at' => now()]);
+    }
+
+    public function unfollow(User $seguidor, User $seguido): void
+    {
+        DB::table('seguidores')->where('seguidor_id', $seguidor->id)->where('seguido_id', $seguido->id)->delete();
+    }
+
+    public function block(User $bloqueador, User $bloqueado): void
+    {
+        DB::table('bloqueios')->insertOrIgnore(['bloqueador_id' => $bloqueador->id, 'bloqueado_id' => $bloqueado->id, 'created_at' => now()]);
+        $this->unfollow($bloqueador, $bloqueado);
+        $this->unfollow($bloqueado, $bloqueador);
+    }
+
+    public function unblock(User $bloqueador, User $bloqueado): void
+    {
+        DB::table('bloqueios')->where('bloqueador_id', $bloqueador->id)->where('bloqueado_id', $bloqueado->id)->delete();
+    }
+
+    public function paginateFollowing(User $user, int $perPage): LengthAwarePaginator
+    {
+        return User::query()
+            ->select('users.*')
+            ->selectRaw('1 as voce_segue')
+            ->selectRaw(
+                'EXISTS (SELECT 1 FROM seguidores volta WHERE volta.seguidor_id = users.id AND volta.seguido_id = ?) as segue_voce',
+                [$user->id],
+            )
+            ->join('seguidores', 'seguidores.seguido_id', '=', 'users.id')
+            ->where('seguidores.seguidor_id', $user->id)
+            ->where('users.status', StatusUsuario::Ativo)
+            ->orderByDesc('seguidores.created_at')
+            ->paginate($perPage);
+    }
+
+    public function paginateBlocked(User $user, int $perPage): LengthAwarePaginator
+    {
+        return User::query()
+            ->select('users.*')
+            ->join('bloqueios', 'bloqueios.bloqueado_id', '=', 'users.id')
+            ->where('bloqueios.bloqueador_id', $user->id)
+            ->orderByDesc('bloqueios.created_at')
+            ->paginate($perPage);
     }
 }

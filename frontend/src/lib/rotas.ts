@@ -3,6 +3,8 @@ export const rotas = {
     agenda: '/',
     minhaAgenda: '/meus-roles',
     perfil: '/perfil',
+    seguindo: '/perfil/seguindo',
+    bloqueados: '/perfil/bloqueados',
     completarPerfil: (voltar?: string) =>
         voltar
             ? `/perfil/completar?voltar=${encodeURIComponent(voltar)}`

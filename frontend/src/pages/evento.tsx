@@ -1,4 +1,5 @@
 import {
+    Flag,
     ArrowLeft,
     CalendarDays,
     ChevronRight,
@@ -27,6 +28,8 @@ import { EscolhaVisibilidade } from '@/components/escolha-visibilidade';
 import { EstadoVazio } from '@/components/estado-vazio';
 import { CapaGerada, Imagem } from '@/components/imagem';
 import { Painel } from '@/components/painel';
+import { PainelDenuncia } from '@/components/painel-denuncia';
+import { PainelPessoa } from '@/components/painel-pessoa';
 import { BarraTermometro } from '@/components/termometro';
 import { ApiError } from '@/lib/api';
 import {
@@ -354,6 +357,8 @@ function Detalhe({ detalhe }: { detalhe: App.Data.EventoDetalheData }) {
                         <Descricao texto={detalhe.descricao} />
                     </Secao>
                 )}
+
+                <DenunciarEvento slug={evento.slug} />
             </article>
 
             <BarraDeAcao
@@ -512,6 +517,8 @@ function QuemVai({ slug, total }: { slug: string; total: number }) {
     const location = window.location.pathname;
     const pessoas = useQuemVai(slug, token !== null && total > 0);
     const [aberto, setAberto] = useState(false);
+    const [selecionada, setSelecionada] =
+        useState<App.Data.PessoaPresenteData | null>(null);
     const lista = pessoas.data?.data ?? [];
 
     if (total === 0) {
@@ -605,22 +612,33 @@ function QuemVai({ slug, total }: { slug: string; total: number }) {
                     {lista.map((pessoa) => (
                         <li
                             key={pessoa.public_id}
-                            className="flex items-center gap-3 py-3"
+                            className="flex items-center gap-1"
                         >
-                            <Avatar
-                                nome={pessoa.nome}
-                                url={pessoa.avatar_url}
-                                semente={pessoa.public_id}
-                            />
-                            <span className="flex-1">
-                                <span className="block font-semibold">
-                                    {pessoa.nome}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setAberto(false);
+                                    setSelecionada(pessoa);
+                                }}
+                                className="-ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-2xl px-2 py-3 text-left active:bg-surface-2"
+                            >
+                                <Avatar
+                                    nome={pessoa.nome}
+                                    url={pessoa.avatar_url}
+                                    semente={pessoa.public_id}
+                                />
+                                <span className="min-w-0 flex-1">
+                                    <span className="block truncate font-semibold">
+                                        {pessoa.nome}
+                                    </span>
+                                    <span className="block text-sm text-muted">
+                                        {pessoa.status === 'vou'
+                                            ? 'Vai'
+                                            : 'Talvez'}
+                                        {pessoa.voce_segue && ' · você segue'}
+                                    </span>
                                 </span>
-                                <span className="block text-sm text-muted">
-                                    {pessoa.status === 'vou' ? 'Vai' : 'Talvez'}
-                                    {pessoa.voce_segue && ' · você segue'}
-                                </span>
-                            </span>
+                            </button>
                             {pessoa.instagram && (
                                 <a
                                     href={`https://instagram.com/${pessoa.instagram}`}
@@ -636,7 +654,41 @@ function QuemVai({ slug, total }: { slug: string; total: number }) {
                     ))}
                 </ul>
             </Painel>
+
+            <PainelPessoa
+                pessoa={selecionada}
+                onFechar={() => setSelecionada(null)}
+            />
         </Secao>
+    );
+}
+
+function DenunciarEvento({ slug }: { slug: string }) {
+    const token = useToken();
+    const navigate = useNavigate();
+    const [aberto, setAberto] = useState(false);
+
+    return (
+        <div className="mt-10 flex justify-center">
+            <button
+                type="button"
+                onClick={() =>
+                    token === null
+                        ? void navigate(rotas.entrar(rotas.evento(slug)))
+                        : setAberto(true)
+                }
+                className="flex min-h-11 items-center gap-2 px-3 text-sm text-muted active:text-foreground"
+            >
+                <Flag className="size-4" /> Denunciar este evento
+            </button>
+            <PainelDenuncia
+                tipo="evento"
+                alvo={slug}
+                nome="evento"
+                aberto={aberto}
+                onFechar={() => setAberto(false)}
+            />
+        </div>
     );
 }
 

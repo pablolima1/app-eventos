@@ -44,6 +44,12 @@ latitude: number,
 longitude: number,
 raio_km: number,
 };
+export type DenunciaFormData = {
+tipo: App.Enums.TipoAlvoDenuncia,
+alvo: string,
+motivo: App.Enums.MotivoDenuncia,
+descricao: string | null,
+};
 export type DocumentoLegalData = {
 tipo: App.Enums.TipoDocumentoLegal,
 titulo: string,
@@ -220,6 +226,15 @@ minimo: number,
 generos: App.Data.GrupoPerfilData[],
 faixas: App.Data.GrupoPerfilData[],
 };
+export type PessoaData = {
+public_id: string,
+nome: string,
+avatar_url: string | null,
+instagram: string | null,
+bio: string | null,
+voce_segue: boolean,
+segue_voce: boolean,
+};
 export type PessoaPresenteData = {
 public_id: string,
 nome: string,
@@ -262,6 +277,7 @@ export type StatusEvento = 'rascunho' | 'publicado' | 'cancelado';
 export type StatusPresenca = 'vou' | 'talvez';
 export type StatusUsuario = 'ativo' | 'suspenso' | 'banido';
 export type TipoAcaoModeracao = 'advertencia' | 'suspensao' | 'banimento' | 'remocao_conteudo' | 'reativacao';
+export type TipoAlvoDenuncia = 'user' | 'evento';
 export type TipoAtracao = 'banda' | 'dj' | 'artista' | 'outro';
 export type TipoDocumentoLegal = 'termos_uso' | 'privacidade';
 export type Uf = 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';

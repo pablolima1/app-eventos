@@ -19,6 +19,9 @@ export const chaves = {
     minhaAgenda: ['minha-agenda'] as const,
     perfil: ['perfil'] as const,
     legal: ['legal'] as const,
+    pessoa: (publicId: string) => ['pessoa', publicId] as const,
+    seguindo: ['seguindo'] as const,
+    bloqueados: ['bloqueados'] as const,
     documentoLegal: (tipo: App.Enums.TipoDocumentoLegal) =>
         ['legal', tipo] as const,
 };
@@ -185,6 +188,111 @@ export function useExcluirConta() {
             definirToken(null);
             cliente.clear();
         },
+    });
+}
+
+export function usePessoa(publicId: string | null) {
+    return useQuery({
+        queryKey: chaves.pessoa(publicId ?? ''),
+        queryFn: ({ signal }) =>
+            api<App.Data.PessoaData>(`/pessoas/${publicId}`, { signal }),
+        enabled: publicId !== null,
+    });
+}
+
+export function useSeguindo() {
+    return useQuery({
+        queryKey: chaves.seguindo,
+        queryFn: ({ signal }) =>
+            api<Paginado<App.Data.PessoaData>>('/eu/seguindo', { signal }),
+    });
+}
+
+export function useBloqueados() {
+    return useQuery({
+        queryKey: chaves.bloqueados,
+        queryFn: ({ signal }) =>
+            api<Paginado<App.Data.PessoaData>>('/eu/bloqueados', { signal }),
+    });
+}
+
+/** Seguir muda quem vê as presenças: atualiza o perfil da pessoa, as listas e o "quem vai". */
+export function useSeguir(publicId: string) {
+    const cliente = useQueryClient();
+    const chave = chaves.pessoa(publicId);
+
+    return useMutation({
+        mutationFn: (seguir: boolean) =>
+            api(`/pessoas/${publicId}/seguir`, {
+                method: seguir ? 'PUT' : 'DELETE',
+            }),
+        onMutate: async (seguir) => {
+            await cliente.cancelQueries({ queryKey: chave });
+            const anterior = cliente.getQueryData<App.Data.PessoaData>(chave);
+
+            if (anterior) {
+                cliente.setQueryData(chave, {
+                    ...anterior,
+                    voce_segue: seguir,
+                });
+            }
+
+            return { anterior };
+        },
+        onError: (_erro, _seguir, contexto) => {
+            if (contexto?.anterior) {
+                cliente.setQueryData(chave, contexto.anterior);
+            }
+        },
+        onSettled: () => {
+            void cliente.invalidateQueries({ queryKey: chave });
+            void cliente.invalidateQueries({ queryKey: chaves.seguindo });
+            void cliente.invalidateQueries({ queryKey: ['quem-vai'] });
+        },
+    });
+}
+
+export function useBloquear() {
+    const cliente = useQueryClient();
+
+    return useMutation({
+        mutationFn: ({
+            publicId,
+            bloquear,
+        }: {
+            publicId: string;
+            bloquear: boolean;
+        }) =>
+            api(`/pessoas/${publicId}/bloqueio`, {
+                method: bloquear ? 'PUT' : 'DELETE',
+            }),
+        onSettled: (_resposta, _erro, { publicId }) => {
+            cliente.removeQueries({ queryKey: chaves.pessoa(publicId) });
+            void cliente.invalidateQueries({ queryKey: chaves.bloqueados });
+            void cliente.invalidateQueries({ queryKey: chaves.seguindo });
+            void cliente.invalidateQueries({ queryKey: ['quem-vai'] });
+        },
+    });
+}
+
+export type AlvoDenuncia = {
+    tipo: App.Enums.TipoAlvoDenuncia;
+    /** public_id da pessoa ou slug do evento. */
+    alvo: string;
+};
+
+export function useDenunciar() {
+    return useMutation({
+        mutationFn: (
+            dados: AlvoDenuncia & {
+                motivo: App.Enums.MotivoDenuncia;
+                descricao: string | null;
+            },
+        ) =>
+            api<{ mensagem: string }>('/denuncias', {
+                method: 'POST',
+                body: dados,
+            }),
     });
 }
 

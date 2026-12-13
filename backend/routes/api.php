@@ -4,9 +4,11 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CategoriaController;
 use App\Http\Controllers\Api\V1\CidadeController;
 use App\Http\Controllers\Api\V1\ContaController;
+use App\Http\Controllers\Api\V1\DenunciaController;
 use App\Http\Controllers\Api\V1\DocumentoLegalController;
 use App\Http\Controllers\Api\V1\EventoController;
 use App\Http\Controllers\Api\V1\PerfilController;
+use App\Http\Controllers\Api\V1\PessoaController;
 use App\Http\Controllers\Api\V1\PresencaController;
 use App\Http\Middleware\EnsureContaAtiva;
 use Illuminate\Support\Facades\Route;
@@ -53,5 +55,16 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::put('eventos/{slug}/presenca', [PresencaController::class, 'update'])->name('eventos.presenca.update');
         Route::delete('eventos/{slug}/presenca', [PresencaController::class, 'destroy'])->name('eventos.presenca.destroy');
         Route::get('eventos/{slug}/quem-vai', [PresencaController::class, 'quemVai'])->name('eventos.quem-vai');
+
+        // Pessoas: {publicId} é o public_id (ULID), nunca o id do banco.
+        Route::get('eu/seguindo', [PessoaController::class, 'seguindo'])->name('eu.seguindo');
+        Route::get('eu/bloqueados', [PessoaController::class, 'bloqueados'])->name('eu.bloqueados');
+        Route::get('pessoas/{publicId}', [PessoaController::class, 'show'])->name('pessoas.show');
+        Route::put('pessoas/{publicId}/seguir', [PessoaController::class, 'seguir'])->name('pessoas.seguir');
+        Route::delete('pessoas/{publicId}/seguir', [PessoaController::class, 'deixarDeSeguir'])->name('pessoas.deixar-de-seguir');
+        Route::put('pessoas/{publicId}/bloqueio', [PessoaController::class, 'bloquear'])->name('pessoas.bloquear');
+        Route::delete('pessoas/{publicId}/bloqueio', [PessoaController::class, 'desbloquear'])->name('pessoas.desbloquear');
+
+        Route::post('denuncias', [DenunciaController::class, 'store'])->name('denuncias.store')->middleware('throttle:20,60');
     });
 });

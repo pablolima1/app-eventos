@@ -6,6 +6,8 @@ import {
     LogOut,
     ShieldCheck,
     Trash2,
+    Ban,
+    Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
@@ -84,6 +86,20 @@ export default function PerfilPage() {
                 rotuloBotao="Salvar"
                 onSalvo={() => toast.success('Perfil atualizado')}
             />
+
+            <section className="mt-10">
+                <h2 className="mb-2 text-sm font-semibold text-muted">
+                    Pessoas
+                </h2>
+                <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-surface">
+                    <Item icone={Users} para={rotas.seguindo}>
+                        Quem você segue
+                    </Item>
+                    <Item icone={Ban} para={rotas.bloqueados}>
+                        Bloqueados
+                    </Item>
+                </ul>
+            </section>
 
             <SecaoPrivacidade />
 

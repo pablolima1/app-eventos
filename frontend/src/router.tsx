@@ -74,6 +74,18 @@ export const router = createBrowserRouter([
                 }),
             },
             {
+                path: 'perfil/seguindo',
+                lazy: async () => ({
+                    Component: (await import('@/pages/pessoas')).SeguindoPage,
+                }),
+            },
+            {
+                path: 'perfil/bloqueados',
+                lazy: async () => ({
+                    Component: (await import('@/pages/pessoas')).BloqueadosPage,
+                }),
+            },
+            {
                 path: 'termos',
                 lazy: async () => ({
                     Component: (await import('@/pages/documento-legal'))
