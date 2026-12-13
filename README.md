@@ -18,5 +18,9 @@ O `compose.yaml` fica aqui na raiz. Na primeira vez, siga o setup em [`backend/R
 docker compose up -d
 ```
 
+- App do público (PWA): http://localhost:5176
 - Painel administrativo: http://localhost:8092
 - MySQL: `localhost:33072` (usuário `root`, senha `root`, banco `app_eventos`)
+
+Na primeira vez, o container do PWA instala as dependências sozinho (leva um minuto). Detalhes em
+[`frontend/README.md`](frontend/README.md).

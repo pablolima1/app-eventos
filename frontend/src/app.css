@@ -1,0 +1,94 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/bricolage-grotesque';
+
+/*
+ * Tema escuro: as capas dos eventos são as protagonistas.
+ * Use só estas cores (bg-surface, text-muted, bg-primary...), nunca hexadecimais soltos nos componentes.
+ */
+@theme {
+    --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-display:
+        'Bricolage Grotesque Variable', 'Inter Variable', ui-sans-serif,
+        sans-serif;
+
+    --color-background: #0a0a0d;
+    --color-surface: #141419;
+    --color-surface-2: #1d1d25;
+    --color-border: #2a2a34;
+    --color-foreground: #f6f5f2;
+    --color-muted: #9d9ca8;
+    --color-primary: #ff5533;
+    --color-primary-foreground: #ffffff;
+    --color-warm: #ffb020;
+    --color-cool: #5aa9ff;
+    --color-success: #3ddc97;
+    --color-danger: #ff4d6d;
+
+    --ease-mola: cubic-bezier(0.22, 1, 0.36, 1);
+
+    --animate-brilho: brilho 2.6s linear infinite;
+
+    @keyframes brilho {
+        from {
+            background-position: 200% 0;
+        }
+        to {
+            background-position: -200% 0;
+        }
+    }
+}
+
+@layer base {
+    html {
+        color-scheme: dark;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-background font-sans text-foreground antialiased;
+        overscroll-behavior-y: none;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-primary;
+    }
+
+    button,
+    [role='button'] {
+        cursor: pointer;
+        touch-action: manipulation;
+    }
+}
+
+@utility pt-safe {
+    padding-top: env(safe-area-inset-top);
+}
+
+@utility pb-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility sem-barra {
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+}
+
+/* Transição entre o card e a página do evento (Chrome/Android e Safari 18+). */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 1ms !important;
+        transition-duration: 1ms !important;
+    }
+}

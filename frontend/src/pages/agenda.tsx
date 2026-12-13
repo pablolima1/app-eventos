@@ -1,0 +1,437 @@
+import {
+    CalendarX2,
+    Check,
+    ChevronDown,
+    LocateFixed,
+    MapPin,
+    RefreshCw,
+    WifiOff,
+} from 'lucide-react';
+import { motion } from 'motion/react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import { toast } from 'sonner';
+import { Botao, Girando } from '@/components/botao';
+import { EstadoVazio } from '@/components/estado-vazio';
+import {
+    EventoCard,
+    EventoCardDestaque,
+    EventoCardEsqueleto,
+} from '@/components/evento-card';
+import { Painel } from '@/components/painel';
+import { useAoAparecer } from '@/hooks/use-ao-aparecer';
+import { ApiError } from '@/lib/api';
+import {
+    useAgenda,
+    useCategorias,
+    useCidades,
+    usePerfil,
+} from '@/lib/consultas';
+import { diaRelativo } from '@/lib/formatters';
+import { useCidadeEscolhida } from '@/lib/preferencias';
+import { rotas } from '@/lib/rotas';
+import type { FiltrosAgenda } from '@/lib/tipos';
+import { cn, vibrar } from '@/lib/utils';
+
+const PERIODOS: { valor: App.Enums.PeriodoAgenda; rotulo: string }[] = [
+    { valor: 'hoje', rotulo: 'Hoje' },
+    { valor: 'fim_de_semana', rotulo: 'Fim de semana' },
+    { valor: 'proximos', rotulo: 'Próximos' },
+];
+
+const PERTO = 'perto';
+const CIDADE_PADRAO = 'pedro-leopoldo';
+
+type Posicao = { latitude: number; longitude: number };
+
+function pedirPosicao(): Promise<Posicao> {
+    return new Promise((resolver, rejeitar) => {
+        if (!('geolocation' in navigator)) {
+            rejeitar(new Error('sem geolocalização'));
+
+            return;
+        }
+
+        navigator.geolocation.getCurrentPosition(
+            ({ coords }) =>
+                resolver({
+                    latitude: coords.latitude,
+                    longitude: coords.longitude,
+                }),
+            rejeitar,
+            {
+                enableHighAccuracy: false,
+                timeout: 10_000,
+                maximumAge: 5 * 60_000,
+            },
+        );
+    });
+}
+
+export default function AgendaPage() {
+    const [periodo, setPeriodo] = useState<App.Enums.PeriodoAgenda>('hoje');
+    const [categoria, setCategoria] = useState<string | null>(null);
+    const [gratuito, setGratuito] = useState(false);
+    const [escolhaCidade, setEscolhaCidade] = useCidadeEscolhida();
+    const [posicao, setPosicao] = useState<Posicao | null>(null);
+    const [localizando, setLocalizando] = useState(false);
+    const [painelCidade, setPainelCidade] = useState(false);
+
+    const cidades = useCidades();
+    const categorias = useCategorias();
+    const perfil = usePerfil();
+
+    const slugCidade =
+        escolhaCidade && escolhaCidade !== PERTO
+            ? escolhaCidade
+            : (perfil.data?.cidade ??
+              cidades.data?.find((c) => c.slug === CIDADE_PADRAO)?.slug ??
+              cidades.data?.[0]?.slug ??
+              null);
+    const pertoDeMim = escolhaCidade === PERTO && posicao !== null;
+    const nomeRegiao = pertoDeMim
+        ? 'Perto de você'
+        : (cidades.data?.find((c) => c.slug === slugCidade)?.nome ?? '');
+
+    const filtros: FiltrosAgenda = {
+        periodo,
+        cidade: pertoDeMim ? null : slugCidade,
+        latitude: pertoDeMim ? posicao.latitude : null,
+        longitude: pertoDeMim ? posicao.longitude : null,
+        categoria,
+        gratuito,
+    };
+
+    const agenda = useAgenda(filtros, pertoDeMim || slugCidade !== null);
+    const eventos = useMemo(
+        () => agenda.data?.pages.flatMap((pagina) => pagina.data) ?? [],
+        [agenda.data],
+    );
+    const destaques = eventos.filter((evento) => evento.em_destaque);
+    const demais = eventos.filter((evento) => !evento.em_destaque);
+
+    const sentinela = useAoAparecer<HTMLDivElement>(() => {
+        if (agenda.hasNextPage && !agenda.isFetchingNextPage) {
+            void agenda.fetchNextPage();
+        }
+    }, Boolean(agenda.hasNextPage));
+
+    const usarLocalizacao = async () => {
+        setLocalizando(true);
+
+        try {
+            setPosicao(await pedirPosicao());
+            setEscolhaCidade(PERTO);
+            setPainelCidade(false);
+        } catch {
+            toast.error('Não conseguimos sua localização. Escolha uma cidade.');
+        } finally {
+            setLocalizando(false);
+        }
+    };
+
+    // Ao reabrir o app em "perto de mim", pede a posição de novo (ela não fica salva).
+    const precisaLocalizar = escolhaCidade === PERTO && posicao === null;
+    useEffect(() => {
+        if (!precisaLocalizar) {
+            return;
+        }
+
+        let ativo = true;
+        void pedirPosicao()
+            .then((nova) => ativo && setPosicao(nova))
+            .catch(() => ativo && setEscolhaCidade(CIDADE_PADRAO));
+
+        return () => {
+            ativo = false;
+        };
+    }, [precisaLocalizar, setEscolhaCidade]);
+
+    const trocarPeriodo = (valor: App.Enums.PeriodoAgenda) => {
+        vibrar(6);
+        setPeriodo(valor);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    let ultimoDia = '';
+
+    return (
+        <>
+            <header className="sticky top-0 z-20 bg-background/85 pt-safe backdrop-blur-xl">
+                <div className="flex items-center justify-between px-4 pt-3">
+                    <button
+                        type="button"
+                        onClick={() => setPainelCidade(true)}
+                        className="-ml-2 flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold active:bg-surface"
+                    >
+                        {pertoDeMim ? (
+                            <LocateFixed className="size-4 text-primary" />
+                        ) : (
+                            <MapPin className="size-4 text-primary" />
+                        )}
+                        {nomeRegiao || 'Escolha a cidade'}
+                        <ChevronDown className="size-4 text-muted" />
+                    </button>
+                    {!perfil.data && (
+                        <Link
+                            to={rotas.entrar()}
+                            className="flex min-h-11 items-center px-2 text-sm font-semibold text-primary"
+                        >
+                            Entrar
+                        </Link>
+                    )}
+                </div>
+
+                <h1 className="px-4 pt-1 font-display text-[2rem] leading-tight font-extrabold tracking-tight">
+                    O que vai rolar
+                </h1>
+
+                <div
+                    role="tablist"
+                    aria-label="Período"
+                    className="mt-3 flex gap-1 px-4"
+                >
+                    {PERIODOS.map(({ valor, rotulo }) => (
+                        <button
+                            key={valor}
+                            type="button"
+                            role="tab"
+                            aria-selected={periodo === valor}
+                            onClick={() => trocarPeriodo(valor)}
+                            className={cn(
+                                'relative min-h-10 rounded-full px-4 text-sm font-semibold transition-colors',
+                                periodo === valor
+                                    ? 'text-background'
+                                    : 'text-muted active:text-foreground',
+                            )}
+                        >
+                            {periodo === valor && (
+                                <motion.span
+                                    layoutId="periodo-ativo"
+                                    className="absolute inset-0 rounded-full bg-foreground"
+                                    transition={{
+                                        type: 'spring',
+                                        stiffness: 500,
+                                        damping: 38,
+                                    }}
+                                />
+                            )}
+                            <span className="relative">{rotulo}</span>
+                        </button>
+                    ))}
+                </div>
+
+                <div className="sem-barra flex gap-2 overflow-x-auto px-4 py-3">
+                    <Chip
+                        ativo={gratuito}
+                        onClick={() => setGratuito(!gratuito)}
+                    >
+                        Grátis
+                    </Chip>
+                    {categorias.data?.map((c) => (
+                        <Chip
+                            key={c.slug}
+                            ativo={categoria === c.slug}
+                            onClick={() =>
+                                setCategoria(
+                                    categoria === c.slug ? null : c.slug,
+                                )
+                            }
+                        >
+                            {c.nome}
+                        </Chip>
+                    ))}
+                </div>
+            </header>
+
+            <main
+                className={cn(
+                    'px-2 transition-opacity',
+                    agenda.isPlaceholderData && 'opacity-60',
+                )}
+            >
+                {agenda.isPending ? (
+                    <div className="space-y-2 px-2">
+                        <EventoCardEsqueleto destaque />
+                        {Array.from({ length: 4 }, (_, i) => (
+                            <EventoCardEsqueleto key={i} />
+                        ))}
+                    </div>
+                ) : agenda.isError ? (
+                    <EstadoVazio
+                        icone={
+                            agenda.error instanceof ApiError &&
+                            agenda.error.status === 0
+                                ? WifiOff
+                                : RefreshCw
+                        }
+                        titulo="Não deu para carregar a agenda"
+                        texto={agenda.error.message}
+                    >
+                        <Botao
+                            variante="secundario"
+                            onClick={() => void agenda.refetch()}
+                        >
+                            Tentar de novo
+                        </Botao>
+                    </EstadoVazio>
+                ) : eventos.length === 0 ? (
+                    <EstadoVazio
+                        icone={CalendarX2}
+                        titulo={
+                            periodo === 'hoje'
+                                ? 'Nada marcado para hoje'
+                                : 'Nenhum evento encontrado'
+                        }
+                        texto={
+                            categoria || gratuito
+                                ? 'Tente tirar algum filtro.'
+                                : 'Os eventos aparecem aqui assim que forem publicados.'
+                        }
+                    >
+                        {periodo !== 'proximos' && (
+                            <Botao
+                                variante="secundario"
+                                onClick={() => trocarPeriodo('proximos')}
+                            >
+                                Ver os próximos eventos
+                            </Botao>
+                        )}
+                    </EstadoVazio>
+                ) : (
+                    <>
+                        {destaques.length > 0 && (
+                            <section
+                                aria-label="Em destaque"
+                                className="space-y-3 px-2 pb-4"
+                            >
+                                {destaques.map((evento, i) => (
+                                    <EventoCardDestaque
+                                        key={evento.slug}
+                                        evento={evento}
+                                        prioridade={i === 0}
+                                    />
+                                ))}
+                            </section>
+                        )}
+
+                        <ul>
+                            {demais.map((evento, i) => {
+                                const dia = diaRelativo(evento.inicia_em);
+                                const novoDia =
+                                    periodo !== 'hoje' && dia !== ultimoDia;
+                                ultimoDia = dia;
+
+                                return (
+                                    <Fragment key={evento.slug}>
+                                        {novoDia && (
+                                            <li className="px-2 pt-5 pb-1 font-display text-lg font-bold first:pt-1">
+                                                {dia}
+                                            </li>
+                                        )}
+                                        <li>
+                                            <EventoCard
+                                                evento={evento}
+                                                prioridade={
+                                                    destaques.length === 0 &&
+                                                    i < 3
+                                                }
+                                            />
+                                        </li>
+                                    </Fragment>
+                                );
+                            })}
+                        </ul>
+
+                        <div
+                            ref={sentinela}
+                            className="flex justify-center py-8"
+                        >
+                            {agenda.isFetchingNextPage && (
+                                <Girando className="text-muted" />
+                            )}
+                        </div>
+                    </>
+                )}
+            </main>
+
+            <Painel
+                aberto={painelCidade}
+                onFechar={() => setPainelCidade(false)}
+                titulo="Onde você está?"
+            >
+                <ul className="space-y-1">
+                    <li>
+                        <button
+                            type="button"
+                            onClick={() => void usarLocalizacao()}
+                            className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left font-semibold active:bg-surface-2"
+                        >
+                            {localizando ? (
+                                <Girando className="size-5 text-primary" />
+                            ) : (
+                                <LocateFixed className="size-5 text-primary" />
+                            )}
+                            Perto de mim
+                            {pertoDeMim && (
+                                <Check className="ml-auto size-5 text-primary" />
+                            )}
+                        </button>
+                    </li>
+                    {cidades.data?.map((cidade) => (
+                        <li key={cidade.slug}>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setEscolhaCidade(cidade.slug);
+                                    setPainelCidade(false);
+                                }}
+                                className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 text-left active:bg-surface-2"
+                            >
+                                <MapPin className="size-5 text-muted" />
+                                <span>
+                                    {cidade.nome}
+                                    <span className="block text-xs text-muted">
+                                        e região, até {cidade.raio_km} km
+                                    </span>
+                                </span>
+                                {!pertoDeMim && slugCidade === cidade.slug && (
+                                    <Check className="ml-auto size-5 text-primary" />
+                                )}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+            </Painel>
+        </>
+    );
+}
+
+function Chip({
+    ativo,
+    onClick,
+    children,
+}: {
+    ativo: boolean;
+    onClick: () => void;
+    children: string;
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={ativo}
+            onClick={() => {
+                vibrar(6);
+                onClick();
+            }}
+            className={cn(
+                'min-h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium transition-colors',
+                ativo
+                    ? 'border-primary bg-primary/15 text-primary'
+                    : 'border-border text-muted active:bg-surface',
+            )}
+        >
+            {children}
+        </button>
+    );
+}

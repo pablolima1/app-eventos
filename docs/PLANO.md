@@ -106,9 +106,9 @@ O push no iOS só funciona se o usuário adicionar o app à tela inicial. Incent
 ## 7. Escopo do MVP
 
 **Entra:**
-- [ ] Lista de eventos (Hoje e Próximos) + página do evento (atrações, local, mapa)
+- [x] Lista de eventos (Hoje e Próximos) + página do evento (atrações, local, mapa)
 - [ ] Login com Google ou telefone, perfil com @ do Instagram, gênero e faixa etária
-- [ ] Vou / Talvez (anônimo ou público)
+- [x] Vou / Talvez (anônimo ou público)
 - [ ] Termômetro e perfil do público agregado
 - [ ] Compartilhar no Story
 - [ ] Painel administrativo: cidades, locais, eventos, atrações, moderação e denúncias
@@ -123,5 +123,5 @@ O push no iOS só funciona se o usuário adicionar o app à tela inicial. Incent
 1. [ ] Definir o nome do app (a pasta `app-eventos` é provisória)
 2. [x] Modelagem do banco: cidades, locais, eventos, atrações, presenças, seguidores, bloqueios, denúncias → [`MODELAGEM.md`](MODELAGEM.md)
 3. [x] Criar o `backend/` a partir do boilerplate (Laravel 13 + React), com MySQL 8.4
-4. [ ] Criar o `frontend/` (React + TS + Vite + PWA)
-5. [x] Docker Compose na raiz para subir tudo junto (o `frontend/` entra quando for criado)
+4. [x] Criar o `frontend/` (React + TS + Vite + PWA): agenda, página do evento com arrastar para confirmar, login por código, perfil e meus rolês
+5. [x] Docker Compose na raiz para subir tudo junto
