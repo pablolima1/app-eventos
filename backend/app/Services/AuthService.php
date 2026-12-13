@@ -155,12 +155,19 @@ final class AuthService
     }
 
     /**
+     * Barra conta banida ou com suspensão vigente.
+     *
      * @throws AuthorizationException
      */
     public function garantirContaAtiva(User $user): void
     {
         $suspensaoVigente = $user->status === StatusUsuario::Suspenso
             && ($user->suspenso_ate === null || $user->suspenso_ate->isFuture());
+
+        // Suspensão vencida: a conta volta a ficar ativa (e a aparecer para os outros) no primeiro acesso.
+        if ($user->status === StatusUsuario::Suspenso && ! $suspensaoVigente) {
+            $this->userRepository->forceUpdate($user, ['status' => StatusUsuario::Ativo, 'suspenso_ate' => null]);
+        }
 
         if ($user->status === StatusUsuario::Banido || $suspensaoVigente) {
             throw new AuthorizationException('Sua conta está suspensa. Fale com o suporte.');

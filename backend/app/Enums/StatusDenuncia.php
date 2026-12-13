@@ -14,6 +14,14 @@ enum StatusDenuncia: string
     case Resolvida = 'resolvida';
     case Descartada = 'descartada';
 
+    /**
+     * Ainda espera decisão da moderação.
+     */
+    public function pendente(): bool
+    {
+        return $this === self::Aberta || $this === self::EmAnalise;
+    }
+
     public function label(): string
     {
         return match ($this) {

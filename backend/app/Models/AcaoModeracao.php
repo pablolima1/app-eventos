@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property TipoAcaoModeracao $acao
  * @property string $motivo
  * @property CarbonImmutable|null $created_at
+ * @property-read User|null $moderador
  */
 #[Fillable(['moderador_id', 'user_id', 'denuncia_id', 'acao', 'motivo'])]
 final class AcaoModeracao extends Model

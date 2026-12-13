@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AtracaoController;
+use App\Http\Controllers\DenunciaController;
 use App\Http\Controllers\EventoController;
 use App\Http\Controllers\LocalController;
 use App\Http\Controllers\PwaManifestController;
@@ -23,6 +24,12 @@ Route::middleware(['auth', 'verified', 'can:acessar-painel'])->group(function ()
     Route::resource('atracoes', AtracaoController::class)
         ->parameters(['atracoes' => 'atracao'])
         ->except('show');
+
+    Route::get('denuncias', [DenunciaController::class, 'index'])->name('denuncias.index');
+    Route::get('denuncias/{denuncia}', [DenunciaController::class, 'show'])->name('denuncias.show');
+    Route::post('denuncias/{denuncia}/resolver', [DenunciaController::class, 'resolver'])->name('denuncias.resolver');
+    Route::post('denuncias/{denuncia}/descartar', [DenunciaController::class, 'descartar'])->name('denuncias.descartar');
+    Route::post('denuncias/{denuncia}/reativar', [DenunciaController::class, 'reativar'])->name('denuncias.reativar');
 });
 
 require __DIR__.'/settings.php';

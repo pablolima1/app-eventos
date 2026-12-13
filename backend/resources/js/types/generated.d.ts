@@ -1,5 +1,12 @@
 declare namespace App {
 namespace Data {
+export type AcaoModeracaoData = {
+acao: App.Enums.TipoAcaoModeracao,
+acao_label: string,
+motivo: string,
+moderador_nome: string | null,
+criada_em: string,
+};
 export type AgendaFiltrosData = {
 periodo: App.Enums.PeriodoAgenda,
 cidade: string | null,
@@ -8,6 +15,22 @@ longitude: number | null,
 raio_km: number | null,
 categoria: string | null,
 gratuito: boolean,
+};
+export type AlvoModeracaoData = {
+tipo: App.Enums.TipoAlvoDenuncia,
+nome: string,
+avatar_url: string | null,
+instagram: string | null,
+bio: string | null,
+status_usuario: App.Enums.StatusUsuario | null,
+status_usuario_label: string | null,
+suspenso_ate: string | null,
+desde: string | null,
+status_evento: App.Enums.StatusEvento | null,
+local: string | null,
+inicia_em: string | null,
+evento_id: number | null,
+equipe: boolean,
 };
 export type AtracaoData = {
 id: number,
@@ -44,11 +67,28 @@ latitude: number,
 longitude: number,
 raio_km: number,
 };
+export type DenunciaFiltrosData = {
+situacao: App.Enums.SituacaoDenuncia,
+tipo: App.Enums.TipoAlvoDenuncia | null,
+};
 export type DenunciaFormData = {
 tipo: App.Enums.TipoAlvoDenuncia,
 alvo: string,
 motivo: App.Enums.MotivoDenuncia,
 descricao: string | null,
+};
+export type DenunciaResumoData = {
+id: number,
+tipo: App.Enums.TipoAlvoDenuncia | null,
+alvo_nome: string,
+motivo: App.Enums.MotivoDenuncia,
+motivo_label: string,
+descricao: string | null,
+status: App.Enums.StatusDenuncia,
+status_label: string,
+denunciante_nome: string | null,
+criada_em: string,
+denuncias_pendentes_do_alvo: number,
 };
 export type DocumentoLegalData = {
 tipo: App.Enums.TipoDocumentoLegal,
@@ -195,6 +235,11 @@ export type MinhaPresencaData = {
 status: App.Enums.StatusPresenca,
 visibilidade: App.Enums.Visibilidade,
 };
+export type ModeracaoFormData = {
+acao: App.Enums.TipoAcaoModeracao | null,
+motivo: string,
+dias: number | null,
+};
 export type PerfilData = {
 public_id: string,
 nome: string,
@@ -271,6 +316,7 @@ export type PapelUsuario = 'usuario' | 'moderador' | 'admin';
 export type PeriodoAgenda = 'hoje' | 'fim_de_semana' | 'proximos';
 export type PrecoTipo = 'gratuito' | 'pago' | 'nao_informado';
 export type ProvedorSocial = 'google' | 'apple';
+export type SituacaoDenuncia = 'pendentes' | 'resolvidas' | 'descartadas' | 'todas';
 export type SortDirection = 'asc' | 'desc';
 export type StatusDenuncia = 'aberta' | 'em_analise' | 'resolvida' | 'descartada';
 export type StatusEvento = 'rascunho' | 'publicado' | 'cancelado';

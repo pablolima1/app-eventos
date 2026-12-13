@@ -29,6 +29,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  * @property CarbonImmutable|null $resolvida_em
  * @property CarbonImmutable|null $created_at
  * @property CarbonImmutable|null $updated_at
+ * @property-read User|null $denunciante
+ * @property-read User|Evento|Local|Presenca|null $denunciavel
  */
 #[Fillable([
     'denunciante_id', 'denunciavel_type', 'denunciavel_id', 'motivo', 'descricao', 'status', 'resolvida_por',

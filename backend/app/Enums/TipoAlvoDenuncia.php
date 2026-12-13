@@ -22,4 +22,15 @@ enum TipoAlvoDenuncia: string
             self::Evento => 'Evento',
         };
     }
+
+    /**
+     * @return list<array{value: string, label: string}>
+     */
+    public static function options(): array
+    {
+        return array_map(
+            fn (self $item): array => ['value' => $item->value, 'label' => $item->label()],
+            self::cases(),
+        );
+    }
 }

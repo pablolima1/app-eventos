@@ -94,4 +94,9 @@ interface UserRepositoryInterface
      * @return LengthAwarePaginator<int, User>
      */
     public function paginateBlocked(User $user, int $perPage): LengthAwarePaginator;
+
+    /**
+     * Encerra a sessão em todos os aparelhos.
+     */
+    public function revokeAllTokens(User $user): void;
 }

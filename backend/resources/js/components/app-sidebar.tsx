@@ -1,7 +1,8 @@
 import { Link } from '@inertiajs/react';
-import { CalendarDays, LayoutGrid, MapPin, Mic2 } from 'lucide-react';
+import { CalendarDays, Flag, LayoutGrid, MapPin, Mic2 } from 'lucide-react';
 import EventoController from '@/actions/App/Http/Controllers/EventoController';
 import AtracaoController from '@/actions/App/Http/Controllers/AtracaoController';
+import DenunciaController from '@/actions/App/Http/Controllers/DenunciaController';
 import LocalController from '@/actions/App/Http/Controllers/LocalController';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -38,6 +39,11 @@ const mainNavItems: NavItem[] = [
         title: 'Atrações',
         href: AtracaoController.index(),
         icon: Mic2,
+    },
+    {
+        title: 'Denúncias',
+        href: DenunciaController.index(),
+        icon: Flag,
     },
 ];
 

@@ -23,15 +23,15 @@ Não usamos sua localização em segundo plano. A busca "perto de mim" usa a loc
 
 ## 2. Para que usamos
 
-| Finalidade | Base legal (LGPD, art. 7º) |
-|---|---|
-| Criar e manter sua conta, mostrar a agenda e registrar presenças | Execução do contrato (Termos de Uso) |
-| Confirmar que o app é usado só por maiores de idade | Execução do contrato e legítimo interesse |
-| Mostrar o perfil do público dos eventos, sempre agregado | Legítimo interesse |
-| Calcular o termômetro e as métricas dos eventos | Legítimo interesse |
-| Prevenir fraude, perfis falsos, assédio e abuso; moderar denúncias | Legítimo interesse e proteção da comunidade |
-| Guardar registros de acesso por 6 meses | Obrigação legal (Marco Civil da Internet, art. 15) |
-| Provar o seu aceite destes documentos | Obrigação legal e exercício regular de direitos |
+| Finalidade                                                         | Base legal (LGPD, art. 7º)                         |
+| ------------------------------------------------------------------ | -------------------------------------------------- |
+| Criar e manter sua conta, mostrar a agenda e registrar presenças   | Execução do contrato (Termos de Uso)               |
+| Confirmar que o app é usado só por maiores de idade                | Execução do contrato e legítimo interesse          |
+| Mostrar o perfil do público dos eventos, sempre agregado           | Legítimo interesse                                 |
+| Calcular o termômetro e as métricas dos eventos                    | Legítimo interesse                                 |
+| Prevenir fraude, perfis falsos, assédio e abuso; moderar denúncias | Legítimo interesse e proteção da comunidade        |
+| Guardar registros de acesso por 6 meses                            | Obrigação legal (Marco Civil da Internet, art. 15) |
+| Provar o seu aceite destes documentos                              | Obrigação legal e exercício regular de direitos    |
 
 ## 3. O que outras pessoas veem
 

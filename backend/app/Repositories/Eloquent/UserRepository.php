@@ -187,4 +187,9 @@ final class UserRepository implements UserRepositoryInterface
             ->orderByDesc('bloqueios.created_at')
             ->paginate($perPage);
     }
+
+    public function revokeAllTokens(User $user): void
+    {
+        $user->tokens()->delete();
+    }
 }
