@@ -219,6 +219,15 @@ Chave única `(evento_id, visitante_hash, dia)`: conta pessoas por dia, não cli
 
 Comparar com a média **do mesmo local** é o que faz um bar pequeno lotado aparecer como "cheio". Os pesos ficam em `config/` para ajustar sem deploy de código novo. Nas faixas da tela: até 33 "tranquilo", de 34 a 66 "movimentado", acima de 66 "vai lotar".
 
+Como cada sinal vira um número de 0 a 1 (`App\Support\Termometro`):
+- **Sinal = valor ÷ (2 × média)**, limitado a 1. Igual à média dá 0,5; o dobro ou mais dá 1.
+- **Médias do local:** últimos 20 eventos publicados do local que já começaram, nos últimos 12 meses. O histórico compara a média do local com a média da cidade no mesmo período.
+- **Pouco histórico:** a média é suavizada com uma referência (15 presenças e 80 visualizações), que vale 3 eventos. Um local novo começa na referência, e um único evento fraco não deixa o próximo "lotado".
+- **Vazio** ("esquentando") enquanto o evento não tiver 3 presenças ou 20 visualizações.
+- **Quando recalcula:** job `RecalcularTermometro` (único por evento) ao confirmar ou desfazer presença; comando `eventos:termometro` de hora em hora para os eventos das próximas 24 horas, e `eventos:termometro --todos` às 4h30 para todos os que não terminaram.
+
+Todos esses números ficam em `config/eventos.php` (`termometro`).
+
 **Perfil do público:** `GROUP BY` de gênero e faixa etária (calculada a partir de `idade`) em `presencas` (status `vou` e `talvez`). Regras de anonimato:
 - só aparece com **10 ou mais** presenças (configurável);
 - percentuais arredondados de 5 em 5;

@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Data\PerfilData;
 use App\Data\PresencaFormData;
 use App\Enums\StatusEvento;
+use App\Jobs\RecalcularTermometro;
 use App\Models\Evento;
 use App\Models\Presenca;
 use App\Models\User;
@@ -61,6 +62,7 @@ final class PresencaService
             ]);
 
             $this->presencaRepository->refreshTotals($evento);
+            RecalcularTermometro::dispatch($evento->id)->afterCommit();
 
             return $presenca;
         });
@@ -77,6 +79,7 @@ final class PresencaService
         DB::transaction(function () use ($presenca, $evento): void {
             $this->presencaRepository->delete($presenca);
             $this->presencaRepository->refreshTotals($evento);
+            RecalcularTermometro::dispatch($evento->id)->afterCommit();
         });
     }
 

@@ -12,6 +12,7 @@ use App\Models\Presenca;
 use App\Models\User;
 use App\Repositories\Contracts\PresencaRepositoryInterface;
 use App\Services\ImagemService;
+use App\Services\TermometroService;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 
@@ -24,6 +25,7 @@ class DemoSeeder extends Seeder
     public function __construct(
         private readonly ImagemService $imagens,
         private readonly PresencaRepositoryInterface $presencas,
+        private readonly TermometroService $termometro,
     ) {}
 
     public function run(): void
@@ -70,10 +72,13 @@ class DemoSeeder extends Seeder
                     );
 
                     $this->presencas->refreshTotals($evento);
-                    // Prévia do termômetro enquanto o cálculo real não existe.
-                    $evento->forceFill(['termometro' => min(100, $evento->total_vou * 4 + fake()->numberBetween(0, 20))])->save();
+                    // Visualizações fictícias: o termômetro compara com a média do local.
+                    $evento->forceFill(['total_visualizacoes' => fake()->numberBetween(0, 160)])->save();
                 });
             });
+            // O termômetro depende do histórico do local, então roda depois de todos os eventos existirem.
+            Evento::query()->where('cidade_id', $cidade->id)->get()->each(fn (Evento $evento) => $this->termometro->recalcular($evento));
+
             // Um destaque por cidade, para ver o card grande da agenda.
             Evento::query()->where('cidade_id', $cidade->id)->where('inicia_em', '>=', now())->orderBy('inicia_em')->first()
                 ?->update(['destaque_ate' => now()->addDays(7)]);

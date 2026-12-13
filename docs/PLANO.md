@@ -1,6 +1,6 @@
 # Plano do Projeto: App de Eventos (nome provisório)
 
-> Última atualização: 08/12/2026
+> Última atualização: 13/12/2026
 > Cidade piloto: **Pedro Leopoldo (RMBH)**, com expansão gradual para outras cidades.
 
 ## 1. A ideia
@@ -109,7 +109,7 @@ O push no iOS só funciona se o usuário adicionar o app à tela inicial. Incent
 - [x] Lista de eventos (Hoje e Próximos) + página do evento (atrações, local, mapa)
 - [ ] Login com Google ou telefone, perfil com @ do Instagram, gênero e faixa etária
 - [x] Vou / Talvez (anônimo ou público)
-- [ ] Termômetro e perfil do público agregado
+- [x] Termômetro e perfil do público agregado
 - [ ] Compartilhar no Story
 - [ ] Painel administrativo: cidades, locais, eventos, atrações, moderação e denúncias
 - [ ] Termos de uso e política de privacidade (LGPD)

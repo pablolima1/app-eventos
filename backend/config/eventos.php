@@ -34,6 +34,36 @@ return [
         'faixas_etarias' => [18, 25, 35, 45],
     ],
 
+    'termometro' => [
+        // Peso de cada sinal na nota de 0 a 100 (docs/MODELAGEM.md, seção 4).
+        'pesos' => [
+            'presencas' => 50,      // vou (+ fração das talvez) comparadas à média do local
+            'visualizacoes' => 25,  // visualizações únicas comparadas à média do local
+            'historico' => 25,      // média do local comparada à média da cidade
+        ],
+
+        // Quanto vale um "talvez" perto de um "vou".
+        'peso_talvez' => 0.5,
+
+        // Histórico: últimos N eventos já iniciados do local, dentro de tantos meses.
+        'eventos_historico' => 20,
+        'meses_historico' => 12,
+
+        // Média assumida para quem ainda não tem histórico. Ela também entra na média de quem tem
+        // pouco histórico, valendo "peso_referencia" eventos, para um único evento não distorcer a nota.
+        'referencia' => [
+            'presencas' => 15,
+            'visualizacoes' => 80,
+        ],
+        'peso_referencia' => 3,
+
+        // Sem pelo menos um destes, o termômetro fica vazio ("esquentando").
+        'minimo' => [
+            'presencas' => 3,
+            'visualizacoes' => 20,
+        ],
+    ],
+
     'idade_minima' => 18,
 
 ];

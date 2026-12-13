@@ -19,5 +19,10 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
     ->withoutOverlapping(5)
     ->description('Processa a fila (jobs, e-mails em fila)');
 
+// Termômetro: de hora em hora para os eventos das próximas 24 horas e uma vez por dia para todos
+// (as visualizações mudam a nota sem passar pela confirmação de presença).
+Schedule::command('eventos:termometro')->hourly()->withoutOverlapping();
+Schedule::command('eventos:termometro --todos')->dailyAt('04:30')->withoutOverlapping();
+
 // Limpeza semanal de jobs com falha antigos.
 Schedule::command('queue:prune-failed --hours=168')->weekly();
