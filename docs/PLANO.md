@@ -83,6 +83,17 @@ O push no iOS só funciona se o usuário adicionar o app à tela inicial. Incent
 ### Lembretes
 - "Seu evento começa em 2h" e "Seus amigos confirmaram presença no evento X".
 
+### Ideias em aberto (anotadas em 2026-12-13, para implementar aos poucos)
+
+O social deve ser um ponto **muito forte** do app, além da agenda de bares, eventos e restaurantes.
+
+- **Foto de perfil:** trocar a foto no app. A coluna `users.avatar_path` já existe, falta o envio (WebP, como as capas) e a moderação.
+- **Grupos de amigos de rolê:** grupo para combinar aonde ir (já citado acima, com votação entre eventos).
+- **Fotos do local por quem está lá:** postar foto só para quem estiver no raio do local, conferido pela geolocalização. No iPhone a checagem pode não funcionar no PWA por enquanto; decidir se o iPhone fica sem postar ou posta sem a trava até o app nativo.
+- **Comentários nas postagens**, com denúncia e moderação reaproveitando a fila que já existe.
+- **Gamificação:** pontos por presença, check-in e fotos, e títulos por local ("Rei do Camorê", "Rainha do ...") para quem mais frequenta. Definir regras que não premiem spam nem check-in falso.
+- **Bares e restaurantes abertos sem evento especial:** horário semanal no cadastro do local (`local_horarios`). Uma rotina diária gera ocorrências do tipo *funcionamento* para as próximas 2 semanas, reaproveitando presença, termômetro e "quem vai". Na agenda, seção própria "Bares abertos" com "Aberto agora". Um evento especial no mesmo dia substitui o funcionamento.
+
 ## 5. Monetização
 
 | Fonte | Como funciona |
