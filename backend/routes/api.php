@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\CidadeController;
 use App\Http\Controllers\Api\V1\EventoController;
 use App\Http\Controllers\Api\V1\PerfilController;
+use App\Http\Controllers\Api\V1\PresencaController;
 use App\Http\Middleware\EnsureContaAtiva;
 use Illuminate\Support\Facades\Route;
 
@@ -21,6 +22,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::get('cidades', [CidadeController::class, 'index'])->name('cidades.index');
     Route::get('eventos', [EventoController::class, 'index'])->name('eventos.index');
     Route::get('eventos/{slug}', [EventoController::class, 'show'])->name('eventos.show');
+    Route::post('eventos/{slug}/visualizacoes', [PresencaController::class, 'visualizar'])->name('eventos.visualizacoes');
 
     // Login: sem senha, por código no celular ou Google.
     Route::prefix('auth')->name('auth.')->middleware('throttle:login-app')->group(function () {
@@ -34,5 +36,10 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
         Route::get('eu', [PerfilController::class, 'show'])->name('eu.show');
         Route::patch('eu', [PerfilController::class, 'update'])->name('eu.update');
+        Route::get('eu/agenda', [PresencaController::class, 'minhaAgenda'])->name('eu.agenda');
+
+        Route::put('eventos/{slug}/presenca', [PresencaController::class, 'update'])->name('eventos.presenca.update');
+        Route::delete('eventos/{slug}/presenca', [PresencaController::class, 'destroy'])->name('eventos.presenca.destroy');
+        Route::get('eventos/{slug}/quem-vai', [PresencaController::class, 'quemVai'])->name('eventos.quem-vai');
     });
 });

@@ -202,7 +202,7 @@ Quem não está logado vê só os totais e o perfil agregado, nunca pessoas. Ess
 | visitante_hash | string(64) | Hash do usuário, ou do dispositivo para quem não está logado. Não guarda IP. |
 | dia | date | |
 
-Chave única `(evento_id, visitante_hash, dia)`: conta pessoas por dia, não cliques. A gravação vai para a fila, e um job atualiza `eventos.total_visualizacoes`.
+Chave única `(evento_id, visitante_hash, dia)`: conta pessoas por dia, não cliques. A gravação é um `INSERT IGNORE` e só incrementa `eventos.total_visualizacoes` quando a linha é nova. Se o volume crescer, passa para a fila.
 
 ### 3.6 Tabelas do Laravel
 `users`, `personal_access_tokens` (Sanctum), `cache`, `jobs`, `failed_jobs` e `notifications`. As tabelas de passkeys e 2FA do boilerplate ficam para o **painel**. O app do usuário entra por Google ou telefone.

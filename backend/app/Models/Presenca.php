@@ -25,6 +25,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
  * @property int $id
  * @property int $evento_id
  * @property int $user_id
+ * @property-read Evento $evento
+ * @property-read User $user
  * @property StatusPresenca $status
  * @property Visibilidade $visibilidade
  * @property Genero $genero

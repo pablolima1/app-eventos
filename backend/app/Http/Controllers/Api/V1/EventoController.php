@@ -8,7 +8,10 @@ use App\Data\EventoDetalheData;
 use App\Data\EventoResumoData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\AgendaRequest;
+use App\Models\User;
 use App\Services\AgendaService;
+use App\Services\PresencaService;
+use Illuminate\Http\Request;
 use Spatie\LaravelData\PaginatedDataCollection;
 
 /**
@@ -18,6 +21,7 @@ final class EventoController extends Controller
 {
     public function __construct(
         private readonly AgendaService $agendaService,
+        private readonly PresencaService $presencaService,
     ) {}
 
     /**
@@ -28,10 +32,18 @@ final class EventoController extends Controller
         return EventoResumoData::collect($this->agendaService->listar($request->toData()), PaginatedDataCollection::class);
     }
 
-    public function show(string $slug): EventoDetalheData
+    /**
+     * O token é opcional: com ele, a resposta traz a presença do próprio usuário.
+     */
+    public function show(Request $request, string $slug): EventoDetalheData
     {
         $evento = $this->agendaService->evento($slug);
+        $user = $request->user('sanctum');
 
-        return EventoDetalheData::fromModel($evento, $this->agendaService->perfilPublico($evento));
+        return EventoDetalheData::fromModel(
+            $evento,
+            $this->agendaService->perfilPublico($evento),
+            $this->presencaService->minhaPresenca($evento, $user instanceof User ? $user : null),
+        );
     }
 }

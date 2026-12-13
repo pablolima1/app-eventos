@@ -69,6 +69,7 @@ link_ingresso: string | null,
 atracoes: App.Data.AtracaoResumoData[],
 total_visualizacoes: number,
 perfil_publico: App.Data.PerfilPublicoData,
+minha_presenca: App.Data.MinhaPresencaData | null,
 };
 export type EventoFiltrosData = {
 busca: string | null,
@@ -168,6 +169,10 @@ longitude: number,
 instagram: string | null,
 verificado: boolean,
 };
+export type MinhaPresencaData = {
+status: App.Enums.StatusPresenca,
+visibilidade: App.Enums.Visibilidade,
+};
 export type PerfilData = {
 public_id: string,
 nome: string,
@@ -197,6 +202,18 @@ total: number,
 minimo: number,
 generos: App.Data.GrupoPerfilData[],
 faixas: App.Data.GrupoPerfilData[],
+};
+export type PessoaPresenteData = {
+public_id: string,
+nome: string,
+instagram: string | null,
+avatar_url: string | null,
+status: App.Enums.StatusPresenca,
+voce_segue: boolean,
+};
+export type PresencaFormData = {
+status: App.Enums.StatusPresenca,
+visibilidade: App.Enums.Visibilidade | null,
 };
 export type SessaoData = {
 token: string,
