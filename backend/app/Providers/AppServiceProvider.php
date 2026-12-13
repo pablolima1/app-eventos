@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Enums\StatusUsuario;
 use App\Models\Evento;
 use App\Models\Local;
 use App\Models\Presenca;
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -36,6 +38,10 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+
+        // Painel administrativo: só a equipe (admin e moderador) com conta ativa.
+        Gate::define('acessar-painel', fn (User $user): bool => $user->papel->acessaPainel()
+            && $user->status === StatusUsuario::Ativo);
     }
 
     /**

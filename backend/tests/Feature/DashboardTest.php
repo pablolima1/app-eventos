@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\StatusUsuario;
 use App\Models\User;
 
 test('guests are redirected to the login page', function () {
@@ -7,10 +8,21 @@ test('guests are redirected to the login page', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('authenticated users can visit the dashboard', function () {
-    $user = User::factory()->create();
-    $this->actingAs($user);
+test('membros da equipe acessam o painel', function (string $papel) {
+    $user = User::factory()->{$papel}()->create();
 
-    $response = $this->get(route('dashboard'));
-    $response->assertOk();
+    $this->actingAs($user)->get(route('dashboard'))->assertOk();
+})->with(['admin', 'moderador']);
+
+test('usuários do app não acessam o painel', function () {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)->get(route('dashboard'))->assertForbidden();
+});
+
+test('membros da equipe suspensos não acessam o painel', function () {
+    $user = User::factory()->admin()->create();
+    $user->forceFill(['status' => StatusUsuario::Suspenso])->save();
+
+    $this->actingAs($user)->get(route('dashboard'))->assertForbidden();
 });

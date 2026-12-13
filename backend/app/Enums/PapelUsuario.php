@@ -16,6 +16,14 @@ enum PapelUsuario: string
     case Moderador = 'moderador';
     case Admin = 'admin';
 
+    /**
+     * Papéis da equipe, com acesso ao painel administrativo.
+     */
+    public function acessaPainel(): bool
+    {
+        return $this !== self::Usuario;
+    }
+
     public function label(): string
     {
         return match ($this) {

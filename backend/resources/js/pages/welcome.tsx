@@ -1,7 +1,7 @@
 import { Head, Link, usePage } from '@inertiajs/react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Button } from '@/components/ui/button';
-import { dashboard, login, register } from '@/routes';
+import { dashboard, login } from '@/routes';
 
 export default function Welcome() {
     const { auth, name } = usePage().props;
@@ -29,14 +29,9 @@ export default function Welcome() {
                             <Link href={dashboard()}>Ir para o painel</Link>
                         </Button>
                     ) : (
-                        <>
-                            <Button asChild size="lg">
-                                <Link href={login()}>Entrar</Link>
-                            </Button>
-                            <Button asChild size="lg" variant="outline">
-                                <Link href={register()}>Criar conta</Link>
-                            </Button>
-                        </>
+                        <Button asChild size="lg">
+                            <Link href={login()}>Entrar</Link>
+                        </Button>
                     )}
                 </div>
             </div>

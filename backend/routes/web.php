@@ -7,7 +7,7 @@ Route::inertia('/', 'welcome')->name('home');
 
 Route::get('manifest.webmanifest', PwaManifestController::class)->name('pwa.manifest');
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'can:acessar-painel'])->group(function () {
     Route::inertia('dashboard', 'dashboard')->name('dashboard');
 });
 
