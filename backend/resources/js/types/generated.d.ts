@@ -1,5 +1,22 @@
 declare namespace App {
 namespace Data {
+export type AtracaoData = {
+id: number,
+nome: string,
+slug: string,
+tipo: App.Enums.TipoAtracao,
+instagram: string | null,
+eventos_count: number | null,
+};
+export type AtracaoFiltrosData = {
+busca: string | null,
+tipo: App.Enums.TipoAtracao | null,
+};
+export type AtracaoFormData = {
+nome: string,
+tipo: App.Enums.TipoAtracao,
+instagram: string | null,
+};
 export type LocalData = {
 id: number,
 cidade_id: number,

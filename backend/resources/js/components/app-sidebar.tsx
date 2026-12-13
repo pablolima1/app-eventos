@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { LayoutGrid, MapPin } from 'lucide-react';
+import { LayoutGrid, MapPin, Mic2 } from 'lucide-react';
+import AtracaoController from '@/actions/App/Http/Controllers/AtracaoController';
 import LocalController from '@/actions/App/Http/Controllers/LocalController';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
@@ -26,6 +27,11 @@ const mainNavItems: NavItem[] = [
         title: 'Locais',
         href: LocalController.index(),
         icon: MapPin,
+    },
+    {
+        title: 'Atrações',
+        href: AtracaoController.index(),
+        icon: Mic2,
     },
 ];
 
