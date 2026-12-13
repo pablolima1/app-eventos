@@ -31,6 +31,8 @@ interface LocalRepositoryInterface
      */
     public function allWithCidade(): Collection;
 
+    public function findOrFail(int $id): Local;
+
     /**
      * @param  array<string, mixed>  $attributes
      */

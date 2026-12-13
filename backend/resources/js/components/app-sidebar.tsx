@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { LayoutGrid, MapPin, Mic2 } from 'lucide-react';
+import { CalendarDays, LayoutGrid, MapPin, Mic2 } from 'lucide-react';
+import EventoController from '@/actions/App/Http/Controllers/EventoController';
 import AtracaoController from '@/actions/App/Http/Controllers/AtracaoController';
 import LocalController from '@/actions/App/Http/Controllers/LocalController';
 import AppLogo from '@/components/app-logo';
@@ -22,6 +23,11 @@ const mainNavItems: NavItem[] = [
         title: 'Painel',
         href: dashboard(),
         icon: LayoutGrid,
+    },
+    {
+        title: 'Eventos',
+        href: EventoController.index(),
+        icon: CalendarDays,
     },
     {
         title: 'Locais',

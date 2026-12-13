@@ -45,6 +45,11 @@ final class LocalRepository implements LocalRepositoryInterface
             ->get();
     }
 
+    public function findOrFail(int $id): Local
+    {
+        return Local::query()->findOrFail($id);
+    }
+
     public function create(array $attributes): Local
     {
         return Local::query()->create($attributes);

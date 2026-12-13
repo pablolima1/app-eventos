@@ -7,7 +7,6 @@ use App\Enums\PrecoTipo;
 use App\Enums\StatusEvento;
 use App\Models\Evento;
 use App\Models\Local;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -25,8 +24,8 @@ class EventoFactory extends Factory
     {
         $titulo = collect(['Sextou', 'Noite do', 'Festival de', 'Baile do', 'Roda de', 'Arraiá do'])->random()
             .' '.fake()->unique()->word();
-        $iniciaEm = CarbonImmutable::instance(fake()->dateTimeBetween('+1 day', '+30 days'))
-            ->setTime(fake()->numberBetween(18, 23), 0);
+        // Relativo a now() (e não ao relógio real) para respeitar Carbon::setTestNow() nos testes.
+        $iniciaEm = now()->addDays(fake()->numberBetween(1, 30))->setTime(fake()->numberBetween(18, 23), 0);
         $pago = fake()->boolean(60);
 
         return [
@@ -73,7 +72,7 @@ class EventoFactory extends Factory
     public function passado(): static
     {
         return $this->state(function (): array {
-            $iniciaEm = CarbonImmutable::instance(fake()->dateTimeBetween('-60 days', '-1 day'))->setTime(21, 0);
+            $iniciaEm = now()->subDays(fake()->numberBetween(1, 60))->setTime(21, 0);
 
             return ['inicia_em' => $iniciaEm, 'termina_em' => $iniciaEm->addHours(5)];
         });

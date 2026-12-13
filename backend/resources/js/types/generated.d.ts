@@ -17,6 +17,46 @@ nome: string,
 tipo: App.Enums.TipoAtracao,
 instagram: string | null,
 };
+export type EventoData = {
+id: number,
+titulo: string,
+slug: string,
+local_id: number,
+local_nome: string,
+cidade_nome: string,
+inicia_em: string,
+termina_em: string | null,
+preco_tipo: App.Enums.PrecoTipo,
+preco_min: number | null,
+preco_max: number | null,
+status: App.Enums.StatusEvento,
+em_destaque: boolean,
+total_vou: number,
+total_talvez: number,
+termometro: number | null,
+};
+export type EventoFiltrosData = {
+busca: string | null,
+cidade_id: number | null,
+status: App.Enums.StatusEvento | null,
+periodo: App.Enums.EventoPeriodo,
+};
+export type EventoFormData = {
+local_id: number,
+titulo: string,
+descricao: string | null,
+inicia_em: string,
+termina_em: string | null,
+preco_tipo: App.Enums.PrecoTipo,
+preco_min: number | null,
+preco_max: number | null,
+link_ingresso: string | null,
+status: App.Enums.StatusEvento,
+fonte: App.Enums.FonteEvento,
+fonte_url: string | null,
+categoria_ids: number[],
+atracao_ids: number[],
+};
 export type LocalData = {
 id: number,
 cidade_id: number,
@@ -67,6 +107,7 @@ created_at: string,
 };
 }
 namespace Enums {
+export type EventoPeriodo = 'proximos' | 'passados' | 'todos';
 export type FonteEvento = 'manual' | 'instagram' | 'parceiro';
 export type Genero = 'mulher' | 'homem' | 'nao_binario' | 'prefiro_nao_dizer';
 export type LocalOrdenacao = 'nome' | 'created_at';
