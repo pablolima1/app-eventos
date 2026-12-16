@@ -91,7 +91,7 @@ jobs:
       - name: Atualizar o backend
         env:
           DESTINO: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
-        run: ssh "$DESTINO" /srv/infra/scripts/deploy.sh eventos
+        run: ssh "$DESTINO" 'git -C /srv/infra pull -q --ff-only && /srv/infra/scripts/deploy.sh eventos'
 
       - name: Publicar o PWA
         env:
