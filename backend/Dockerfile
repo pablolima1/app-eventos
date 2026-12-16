@@ -3,8 +3,8 @@
 
 FROM serversideup/php:8.4-fpm-nginx-alpine AS base
 USER root
-# pdo_mysql, opcache, pcntl, zip e redis já vêm na imagem.
-RUN install-php-extensions intl bcmath
+# pdo_mysql, opcache, pcntl, zip e redis já vêm na imagem. gd e exif: processamento de imagens enviadas.
+RUN install-php-extensions intl bcmath gd exif
 USER www-data
 
 # ---- build: dependências PHP e assets do Vite ----
