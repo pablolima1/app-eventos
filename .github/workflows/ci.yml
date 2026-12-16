@@ -93,7 +93,10 @@ jobs:
       - name: Verificações PHP (Pint, Larastan, Pest)
         run: composer check
 
+      # O Vitest carrega o plugin do Laravel, que recusa rodar quando vê CI=true.
       - name: Verificações JS (tsc, oxlint, oxfmt, Vitest)
+        env:
+          LARAVEL_BYPASS_ENV_CHECK: '1'
         run: npm run check
 
   frontend:
