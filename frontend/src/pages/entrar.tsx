@@ -5,12 +5,14 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Botao } from '@/components/botao';
+import { BotaoGoogle } from '@/components/botao-google';
 import { CaixaAceite } from '@/components/caixa-aceite';
 import { Campo } from '@/components/campo';
 import { ApiError } from '@/lib/api';
 import {
     useAceitarTermos,
     useDocumentosLegais,
+    useEntrarComGoogle,
     useEntrarComTelefone,
     usePedirCodigo,
     versoesDos,
@@ -22,7 +24,8 @@ import { cn, vibrar } from '@/lib/utils';
 const ESPERA_REENVIO = 60;
 
 /**
- * Entrar sem senha: celular, depois o código de 6 dígitos. Volta para a tela de onde veio.
+ * Entrar sem senha: com o Google ou com o celular + código de 6 dígitos. Volta para a tela de onde
+ * veio.
  */
 export default function EntrarPage() {
     const navigate = useNavigate();
@@ -33,8 +36,10 @@ export default function EntrarPage() {
     const [codigo, setCodigo] = useState('');
     const [espera, setEspera] = useState(0);
     const [aceite, setAceite] = useState(false);
+    const [avisoAceite, setAvisoAceite] = useState(false);
     const pedir = usePedirCodigo();
     const entrar = useEntrarComTelefone();
+    const entrarGoogle = useEntrarComGoogle();
     const documentos = useDocumentosLegais();
     const aceitar = useAceitarTermos();
     const digitos = telefone.replace(/\D/g, '');
@@ -48,6 +53,41 @@ export default function EntrarPage() {
 
         return () => window.clearTimeout(timer);
     }, [espera]);
+
+    /** Depois de entrar: aceita os termos (a caixa já foi marcada) e segue para o perfil ou para onde veio. */
+    const seguirDepoisDeEntrar = (sessao: App.Data.SessaoData) => {
+        vibrar(20);
+        const seguir = () =>
+            void navigate(
+                sessao.usuario.perfil_completo
+                    ? voltar
+                    : rotas.completarPerfil(voltar),
+                { replace: true },
+            );
+
+        if (!sessao.usuario.termos_pendentes) {
+            seguir();
+
+            return;
+        }
+
+        // A caixa marcada antes de entrar vale como aceite das versões em vigor.
+        if (!documentos.data) {
+            void navigate(rotas.aceitarTermos(voltar), {
+                replace: true,
+            });
+
+            return;
+        }
+
+        aceitar.mutate(versoesDos(documentos.data), {
+            onSuccess: seguir,
+            onError: () =>
+                void navigate(rotas.aceitarTermos(voltar), {
+                    replace: true,
+                }),
+        });
+    };
 
     const enviarCodigo = (event?: FormEvent) => {
         event?.preventDefault();
@@ -65,39 +105,7 @@ export default function EntrarPage() {
         entrar.mutate(
             { telefone: digitos, codigo: valor },
             {
-                onSuccess: (sessao) => {
-                    vibrar(20);
-                    const seguir = () =>
-                        void navigate(
-                            sessao.usuario.perfil_completo
-                                ? voltar
-                                : rotas.completarPerfil(voltar),
-                            { replace: true },
-                        );
-
-                    if (!sessao.usuario.termos_pendentes) {
-                        seguir();
-
-                        return;
-                    }
-
-                    // A caixa marcada antes do código vale como aceite das versões em vigor.
-                    if (!documentos.data) {
-                        void navigate(rotas.aceitarTermos(voltar), {
-                            replace: true,
-                        });
-
-                        return;
-                    }
-
-                    aceitar.mutate(versoesDos(documentos.data), {
-                        onSuccess: seguir,
-                        onError: () =>
-                            void navigate(rotas.aceitarTermos(voltar), {
-                                replace: true,
-                            }),
-                    });
-                },
+                onSuccess: seguirDepoisDeEntrar,
                 onError: () => {
                     vibrar(60);
                     setCodigo('');
@@ -109,6 +117,11 @@ export default function EntrarPage() {
     const erroTelefone =
         pedir.error instanceof ApiError
             ? (pedir.error.campo('telefone') ?? pedir.error.message)
+            : undefined;
+    const erroGoogle =
+        entrarGoogle.error instanceof ApiError
+            ? (entrarGoogle.error.campo('id_token') ??
+              entrarGoogle.error.message)
             : undefined;
     const erroCodigo =
         entrar.error instanceof ApiError
@@ -143,10 +156,38 @@ export default function EntrarPage() {
                             Bora entrar?
                         </h1>
                         <p className="mt-2 text-muted">
-                            Sem senha: mandamos um código para o seu celular.
+                            Sem senha: entre com o Google ou receba um código no
+                            celular.
                         </p>
 
-                        <div className="mt-8">
+                        <BotaoGoogle
+                            className="mt-8"
+                            bloqueado={!aceite || entrarGoogle.isPending}
+                            onBloqueado={() => {
+                                if (!aceite) {
+                                    vibrar(60);
+                                    setAvisoAceite(true);
+                                }
+                            }}
+                            onCredencial={(idToken) =>
+                                entrarGoogle.mutate(idToken, {
+                                    onSuccess: seguirDepoisDeEntrar,
+                                    onError: () => vibrar(60),
+                                })
+                            }
+                        />
+                        {(avisoAceite && !aceite) || erroGoogle ? (
+                            <p
+                                role="alert"
+                                className="mt-3 text-sm text-danger"
+                            >
+                                {avisoAceite && !aceite
+                                    ? 'Marque a caixa dos termos lá embaixo para continuar.'
+                                    : erroGoogle}
+                            </p>
+                        ) : null}
+
+                        <div className="mt-6">
                             <Campo
                                 rotulo="Seu celular"
                                 type="tel"

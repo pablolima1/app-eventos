@@ -341,6 +341,26 @@ export function useEntrarComTelefone() {
     });
 }
 
+export function useEntrarComGoogle() {
+    const cliente = useQueryClient();
+
+    return useMutation({
+        mutationFn: (idToken: string) =>
+            api<App.Data.SessaoData>('/auth/google', {
+                method: 'POST',
+                body: { id_token: idToken, dispositivo: nomeDoAparelho() },
+            }),
+        onSuccess: (sessao) => {
+            definirToken(sessao.token);
+            cliente.setQueryData(
+                [...chaves.perfil, sessao.token],
+                sessao.usuario,
+            );
+            void cliente.invalidateQueries({ queryKey: ['evento'] });
+        },
+    });
+}
+
 export function useAtualizarPerfil() {
     const cliente = useQueryClient();
     const token = useToken();
