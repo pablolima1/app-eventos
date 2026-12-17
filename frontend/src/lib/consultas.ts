@@ -21,6 +21,8 @@ export const chaves = {
     legal: ['legal'] as const,
     pessoa: (publicId: string) => ['pessoa', publicId] as const,
     seguindo: ['seguindo'] as const,
+    seguidores: ['seguidores'] as const,
+    convite: (publicId: string) => ['convite', publicId] as const,
     bloqueados: ['bloqueados'] as const,
     documentoLegal: (tipo: App.Enums.TipoDocumentoLegal) =>
         ['legal', tipo] as const,
@@ -208,6 +210,24 @@ export function useSeguindo() {
     });
 }
 
+export function useSeguidores() {
+    return useQuery({
+        queryKey: chaves.seguidores,
+        queryFn: ({ signal }) =>
+            api<Paginado<App.Data.PessoaData>>('/eu/seguidores', { signal }),
+    });
+}
+
+/** Quem mandou o link de convite (aberto, sem login). */
+export function useConvite(publicId: string) {
+    return useQuery({
+        queryKey: chaves.convite(publicId),
+        queryFn: ({ signal }) =>
+            api<App.Data.ConviteData>(`/convites/${publicId}`, { signal }),
+        retry: false,
+    });
+}
+
 export function useBloqueados() {
     return useQuery({
         queryKey: chaves.bloqueados,
@@ -247,6 +267,7 @@ export function useSeguir(publicId: string) {
         onSettled: () => {
             void cliente.invalidateQueries({ queryKey: chave });
             void cliente.invalidateQueries({ queryKey: chaves.seguindo });
+            void cliente.invalidateQueries({ queryKey: chaves.seguidores });
             void cliente.invalidateQueries({ queryKey: ['quem-vai'] });
         },
     });
@@ -270,6 +291,7 @@ export function useBloquear() {
             cliente.removeQueries({ queryKey: chaves.pessoa(publicId) });
             void cliente.invalidateQueries({ queryKey: chaves.bloqueados });
             void cliente.invalidateQueries({ queryKey: chaves.seguindo });
+            void cliente.invalidateQueries({ queryKey: chaves.seguidores });
             void cliente.invalidateQueries({ queryKey: ['quem-vai'] });
         },
     });

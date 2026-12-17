@@ -178,6 +178,22 @@ final class UserRepository implements UserRepositoryInterface
             ->paginate($perPage);
     }
 
+    public function paginateFollowers(User $user, int $perPage): LengthAwarePaginator
+    {
+        return User::query()
+            ->select('users.*')
+            ->selectRaw('1 as segue_voce')
+            ->selectRaw(
+                'EXISTS (SELECT 1 FROM seguidores ida WHERE ida.seguidor_id = ? AND ida.seguido_id = users.id) as voce_segue',
+                [$user->id],
+            )
+            ->join('seguidores', 'seguidores.seguidor_id', '=', 'users.id')
+            ->where('seguidores.seguido_id', $user->id)
+            ->where('users.status', StatusUsuario::Ativo)
+            ->orderByDesc('seguidores.created_at')
+            ->paginate($perPage);
+    }
+
     public function paginateBlocked(User $user, int $perPage): LengthAwarePaginator
     {
         return User::query()

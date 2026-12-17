@@ -87,6 +87,11 @@ ativa: boolean,
 locais_count: number | null,
 eventos_futuros_count: number | null,
 };
+export type ConviteData = {
+public_id: string,
+primeiro_nome: string,
+avatar_url: string | null,
+};
 export type DashboardCidadeData = {
 id: number,
 nome: string,

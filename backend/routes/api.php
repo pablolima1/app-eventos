@@ -35,6 +35,9 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     // Termos de uso e política de privacidade em vigor.
     Route::get('legal', [DocumentoLegalController::class, 'index'])->name('legal.index');
     Route::get('legal/{tipo}', [DocumentoLegalController::class, 'show'])->name('legal.show');
+    // Link de convite: mostra quem chamou (primeiro nome e foto) antes de a pessoa entrar.
+    Route::get('convites/{publicId}', [PessoaController::class, 'convite'])->name('convites.show')->middleware('throttle:30,1');
+
     Route::post('sugestoes-evento', [SugestaoEventoController::class, 'store'])->name('sugestoes-evento.store')->middleware('throttle:5,60');
 
     // Login: sem senha, por código no e-mail ou no celular, ou Google.
@@ -64,6 +67,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
 
         // Pessoas: {publicId} é o public_id (ULID), nunca o id do banco.
         Route::get('eu/seguindo', [PessoaController::class, 'seguindo'])->name('eu.seguindo');
+        Route::get('eu/seguidores', [PessoaController::class, 'seguidores'])->name('eu.seguidores');
         Route::get('eu/bloqueados', [PessoaController::class, 'bloqueados'])->name('eu.bloqueados');
         Route::get('pessoas/{publicId}', [PessoaController::class, 'show'])->name('pessoas.show');
         Route::put('pessoas/{publicId}/seguir', [PessoaController::class, 'seguir'])->name('pessoas.seguir');

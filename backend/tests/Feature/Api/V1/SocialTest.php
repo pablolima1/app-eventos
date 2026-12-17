@@ -117,6 +117,58 @@ describe('seguir', function () {
     });
 });
 
+describe('seguidores', function () {
+    it('lista quem me segue, mais recentes primeiro, dizendo quem eu sigo de volta', function () {
+        $eu = eu();
+        [$ana, $bruno, $suspensa] = User::factory()->count(3)->create();
+        $ana->seguindo()->attach($eu, ['created_at' => now()]);
+        $bruno->seguindo()->attach($eu, ['created_at' => now()->addMinute()]);
+        $suspensa->seguindo()->attach($eu, ['created_at' => now()->addMinutes(2)]);
+        $suspensa->forceFill(['status' => StatusUsuario::Suspenso])->save();
+        $eu->seguindo()->attach($ana, ['created_at' => now()]);
+
+        $this->getJson(route('api.v1.eu.seguidores'))
+            ->assertOk()
+            ->assertJsonPath('data.0.public_id', $bruno->public_id)
+            ->assertJsonPath('data.0.voce_segue', false)
+            ->assertJsonPath('data.0.segue_voce', true)
+            ->assertJsonPath('data.1.public_id', $ana->public_id)
+            ->assertJsonPath('data.1.voce_segue', true)
+            ->assertJsonPath('meta.total', 2);
+    });
+
+    it('tira da lista quem foi bloqueado', function () {
+        $eu = eu();
+        $ana = User::factory()->create();
+        $ana->seguindo()->attach($eu);
+
+        $this->putJson(route('api.v1.pessoas.bloquear', $ana->public_id))->assertNoContent();
+
+        $this->getJson(route('api.v1.eu.seguidores'))->assertJsonPath('meta.total', 0);
+    });
+});
+
+describe('convite', function () {
+    it('mostra só o primeiro nome e a foto de quem convidou, sem login', function () {
+        $ana = User::factory()->create(['name' => 'Ana Souza', 'bio' => 'Samba', 'instagram' => 'ana']);
+
+        $this->getJson(route('api.v1.convites.show', $ana->public_id))
+            ->assertOk()
+            ->assertExactJson([
+                'public_id' => $ana->public_id,
+                'primeiro_nome' => 'Ana',
+                'avatar_url' => null,
+            ]);
+    });
+
+    it('não abre convite de conta suspensa ou inexistente', function () {
+        $suspensa = User::factory()->create(['status' => StatusUsuario::Suspenso]);
+
+        $this->getJson(route('api.v1.convites.show', $suspensa->public_id))->assertNotFound();
+        $this->getJson(route('api.v1.convites.show', '01jzzzzzzzzzzzzzzzzzzzzzzz'))->assertNotFound();
+    });
+});
+
 describe('bloquear', function () {
     it('bloqueia, desfaz o seguir nos dois sentidos e esconde a presença na lista de quem vai', function () {
         $eu = eu();

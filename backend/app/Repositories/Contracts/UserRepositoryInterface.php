@@ -91,6 +91,13 @@ interface UserRepositoryInterface
     public function paginateFollowing(User $user, int $perPage): LengthAwarePaginator;
 
     /**
+     * Contas ativas que seguem o usuário, mais recentes primeiro. `voce_segue` e `segue_voce` vêm calculados.
+     *
+     * @return LengthAwarePaginator<int, User>
+     */
+    public function paginateFollowers(User $user, int $perPage): LengthAwarePaginator;
+
+    /**
      * @return LengthAwarePaginator<int, User>
      */
     public function paginateBlocked(User $user, int $perPage): LengthAwarePaginator;

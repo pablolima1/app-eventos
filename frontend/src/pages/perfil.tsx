@@ -5,8 +5,10 @@ import {
     LogIn,
     LogOut,
     Megaphone,
+    Share2,
     ShieldCheck,
     Trash2,
+    UserPlus,
     Ban,
     Users,
 } from 'lucide-react';
@@ -26,6 +28,7 @@ import {
     usePerfil,
     useSair,
 } from '@/lib/consultas';
+import { compartilharConvite } from '@/lib/convite';
 import { cn } from '@/lib/utils';
 import { rotas } from '@/lib/rotas';
 import { useToken } from '@/lib/sessao';
@@ -88,6 +91,17 @@ export default function PerfilPage() {
                     Pessoas
                 </h2>
                 <ul className="divide-y divide-border overflow-hidden rounded-2xl bg-surface">
+                    <Item
+                        icone={Share2}
+                        onClick={() =>
+                            void compartilharConvite(perfil.data.public_id)
+                        }
+                    >
+                        Convidar amigos
+                    </Item>
+                    <Item icone={UserPlus} para={rotas.seguidores}>
+                        Seguidores
+                    </Item>
                     <Item icone={Users} para={rotas.seguindo}>
                         Quem você segue
                     </Item>

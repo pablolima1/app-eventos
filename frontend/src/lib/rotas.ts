@@ -4,6 +4,7 @@ export const rotas = {
     minhaAgenda: '/meus-roles',
     perfil: '/perfil',
     seguindo: '/perfil/seguindo',
+    seguidores: '/perfil/seguidores',
     bloqueados: '/perfil/bloqueados',
     completarPerfil: (voltar?: string) =>
         voltar
@@ -12,6 +13,7 @@ export const rotas = {
     entrar: (voltar?: string) =>
         voltar ? `/entrar?voltar=${encodeURIComponent(voltar)}` : '/entrar',
     evento: (slug: string) => `/e/${slug}`,
+    convite: (publicId: string) => `/convite/${publicId}`,
     divulgar: '/divulgar',
     termos: '/termos',
     privacidade: '/privacidade',

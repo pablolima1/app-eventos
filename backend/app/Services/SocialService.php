@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Data\ConviteData;
 use App\Data\PessoaData;
 use App\Models\User;
 use App\Repositories\Contracts\UserRepositoryInterface;
@@ -90,6 +91,27 @@ final class SocialService
     public function seguindo(User $user): LengthAwarePaginator
     {
         return $this->userRepository->paginateFollowing($user, self::POR_PAGINA);
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, User>
+     */
+    public function seguidores(User $user): LengthAwarePaginator
+    {
+        return $this->userRepository->paginateFollowers($user, self::POR_PAGINA);
+    }
+
+    /**
+     * Quem mandou o link de convite, visto por quem ainda pode não ter conta: só o primeiro nome e a foto.
+     *
+     * @throws ModelNotFoundException
+     */
+    public function convite(string $publicId): ConviteData
+    {
+        $pessoa = $this->userRepository->findActiveByPublicId($publicId)
+            ?? throw (new ModelNotFoundException)->setModel(User::class);
+
+        return ConviteData::fromModel($pessoa);
     }
 
     /**

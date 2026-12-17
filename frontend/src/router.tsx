@@ -80,6 +80,18 @@ export const router = createBrowserRouter([
                 }),
             },
             {
+                path: 'perfil/seguidores',
+                lazy: async () => ({
+                    Component: (await import('@/pages/pessoas')).SeguidoresPage,
+                }),
+            },
+            {
+                path: 'convite/:publicId',
+                lazy: async () => ({
+                    Component: (await import('@/pages/convite')).default,
+                }),
+            },
+            {
                 path: 'perfil/bloqueados',
                 lazy: async () => ({
                     Component: (await import('@/pages/pessoas')).BloqueadosPage,

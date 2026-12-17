@@ -1,13 +1,21 @@
-import { ArrowLeft, Ban, Users } from 'lucide-react';
+import { ArrowLeft, Ban, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { Avatar } from '@/components/avatar';
 import { Botao, Girando } from '@/components/botao';
+import { BotaoConvidar } from '@/components/botao-convidar';
 import { EstadoVazio } from '@/components/estado-vazio';
 import { PainelPessoa } from '@/components/painel-pessoa';
-import { useBloqueados, useBloquear, useSeguindo } from '@/lib/consultas';
+import {
+    useBloqueados,
+    useBloquear,
+    useSeguidores,
+    useSeguindo,
+    useSeguir,
+} from '@/lib/consultas';
+import { vibrar } from '@/lib/utils';
 import { rotas } from '@/lib/rotas';
 import { useToken } from '@/lib/sessao';
 
@@ -27,8 +35,10 @@ export function SeguindoPage() {
                 <EstadoVazio
                     icone={Users}
                     titulo="Você ainda não segue ninguém"
-                    texto="Toque em alguém na lista “Quem vai” de um evento para seguir."
-                />
+                    texto="Mande seu link de convite para os amigos ou toque em alguém na lista “Quem vai” de um evento."
+                >
+                    <BotaoConvidar />
+                </EstadoVazio>
             }
             pessoas={seguindo.data?.data}
             extra={
@@ -61,6 +71,96 @@ export function SeguindoPage() {
                 </button>
             )}
         />
+    );
+}
+
+/** Quem segue você. Quem você segue de volta vira amigo (vê as presenças marcadas como “Amigos”). */
+export function SeguidoresPage() {
+    const seguidores = useSeguidores();
+    const [selecionada, setSelecionada] = useState<App.Data.PessoaData | null>(
+        null,
+    );
+
+    return (
+        <Tela
+            titulo="Seguidores"
+            subtitulo="Siga de volta para virarem amigos e verem as presenças marcadas como “Amigos”."
+            carregando={seguidores.isPending}
+            vazio={
+                <EstadoVazio
+                    icone={Users}
+                    titulo="Ninguém segue você ainda"
+                    texto="Mande seu link de convite para os amigos seguirem você."
+                >
+                    <BotaoConvidar />
+                </EstadoVazio>
+            }
+            pessoas={seguidores.data?.data}
+            extra={
+                <PainelPessoa
+                    pessoa={selecionada}
+                    onFechar={() => setSelecionada(null)}
+                />
+            }
+            linha={(pessoa) => (
+                <LinhaSeguidor
+                    pessoa={pessoa}
+                    onAbrir={() => setSelecionada(pessoa)}
+                />
+            )}
+        />
+    );
+}
+
+function LinhaSeguidor({
+    pessoa,
+    onAbrir,
+}: {
+    pessoa: App.Data.PessoaData;
+    onAbrir: () => void;
+}) {
+    const seguir = useSeguir(pessoa.public_id);
+
+    return (
+        <div className="flex items-center gap-3 py-3">
+            <button
+                type="button"
+                onClick={onAbrir}
+                className="-ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-2xl py-1 pl-2 text-left active:bg-surface"
+            >
+                <Avatar
+                    nome={pessoa.nome}
+                    url={pessoa.avatar_url}
+                    semente={pessoa.public_id}
+                />
+                <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">
+                        {pessoa.nome}
+                    </span>
+                    {pessoa.voce_segue && (
+                        <span className="block text-sm text-muted">
+                            Vocês são amigos
+                        </span>
+                    )}
+                </span>
+            </button>
+            {!pessoa.voce_segue && (
+                <Botao
+                    carregando={seguir.isPending}
+                    onClick={() => {
+                        vibrar(10);
+                        seguir.mutate(true, {
+                            onError: () =>
+                                toast.error(
+                                    'Não deu para seguir. Tente de novo.',
+                                ),
+                        });
+                    }}
+                >
+                    <UserPlus className="size-4" /> Seguir de volta
+                </Botao>
+            )}
+        </div>
     );
 }
 

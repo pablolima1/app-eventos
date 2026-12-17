@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Data\ConviteData;
 use App\Data\PessoaData;
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -13,7 +14,7 @@ use Illuminate\Http\Response;
 use Spatie\LaravelData\PaginatedDataCollection;
 
 /**
- * Outras pessoas: perfil, seguir e bloquear. Também as listas "seguindo" e "bloqueados" de quem está logado.
+ * Outras pessoas: perfil, seguir e bloquear. Também as listas "seguindo", "seguidores" e "bloqueados" de quem está logado.
  */
 final class PessoaController extends Controller
 {
@@ -58,6 +59,22 @@ final class PessoaController extends Controller
     public function seguindo(#[CurrentUser] User $user): PaginatedDataCollection
     {
         return PessoaData::collect($this->socialService->seguindo($user), PaginatedDataCollection::class);
+    }
+
+    /**
+     * @return PaginatedDataCollection<int, PessoaData>
+     */
+    public function seguidores(#[CurrentUser] User $user): PaginatedDataCollection
+    {
+        return PessoaData::collect($this->socialService->seguidores($user), PaginatedDataCollection::class);
+    }
+
+    /**
+     * Página do link de convite: aberta, para quem ainda não tem conta saber quem chamou.
+     */
+    public function convite(string $publicId): ConviteData
+    {
+        return $this->socialService->convite($publicId);
     }
 
     /**
