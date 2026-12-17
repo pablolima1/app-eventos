@@ -52,6 +52,8 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
         Route::get('eu', [PerfilController::class, 'show'])->name('eu.show');
         Route::patch('eu', [PerfilController::class, 'update'])->name('eu.update');
         Route::delete('eu', [ContaController::class, 'excluir'])->name('eu.destroy');
+        Route::post('eu/foto', [PerfilController::class, 'trocarFoto'])->name('eu.foto.update')->middleware('throttle:10,1');
+        Route::delete('eu/foto', [PerfilController::class, 'removerFoto'])->name('eu.foto.destroy');
         Route::get('eu/agenda', [PresencaController::class, 'minhaAgenda'])->name('eu.agenda');
         Route::post('eu/termos', [ContaController::class, 'aceitarTermos'])->name('eu.termos');
         Route::get('eu/dados', [ContaController::class, 'exportar'])->name('eu.dados')->middleware('throttle:6,1');

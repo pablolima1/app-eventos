@@ -8,7 +8,6 @@ use App\Enums\Genero;
 use App\Enums\Visibilidade;
 use App\Models\User;
 use App\Support\Telefone;
-use Illuminate\Support\Facades\Storage;
 use Spatie\LaravelData\Data;
 
 /**
@@ -46,7 +45,7 @@ final class PerfilData extends Data
             genero: $user->genero,
             instagram: $user->instagram,
             bio: $user->bio,
-            avatar_url: $user->avatar_path !== null ? Storage::url($user->avatar_path) : null,
+            avatar_url: $user->avatarUrl(),
             cidade: $user->cidade_id !== null ? $user->cidade?->slug : null,
             visibilidade_padrao: $user->visibilidade_padrao,
             perfil_completo: self::completo($user),

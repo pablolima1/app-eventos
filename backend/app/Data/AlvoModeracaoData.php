@@ -9,7 +9,6 @@ use App\Enums\StatusUsuario;
 use App\Enums\TipoAlvoDenuncia;
 use App\Models\Evento;
 use App\Models\User;
-use Illuminate\Support\Facades\Storage;
 use Spatie\LaravelData\Data;
 
 /**
@@ -59,7 +58,7 @@ final class AlvoModeracaoData extends Data
         return new self(
             tipo: TipoAlvoDenuncia::Usuario,
             nome: $alvo->name !== '' ? $alvo->name : 'Pessoa sem nome',
-            avatar_url: $alvo->avatar_path !== null ? Storage::url($alvo->avatar_path) : null,
+            avatar_url: $alvo->avatarUrl(),
             instagram: $alvo->instagram,
             bio: $alvo->bio,
             status_usuario: $alvo->status,

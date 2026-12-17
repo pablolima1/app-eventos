@@ -14,7 +14,6 @@ use App\Repositories\Contracts\PresencaRepositoryInterface;
 use App\Repositories\Contracts\UserRepositoryInterface;
 use App\Support\Telefone;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Direitos do titular (LGPD, art. 18): baixar os próprios dados e excluir a conta.
@@ -25,6 +24,7 @@ final class ContaService
     public function __construct(
         private readonly UserRepositoryInterface $userRepository,
         private readonly PresencaRepositoryInterface $presencaRepository,
+        private readonly PerfilService $perfilService,
     ) {}
 
     /**
@@ -93,8 +93,6 @@ final class ContaService
             $this->userRepository->anonimizarEExcluir($user);
         });
 
-        if ($avatar !== null) {
-            Storage::delete($avatar);
-        }
+        $this->perfilService->apagarArquivo($avatar);
     }
 }

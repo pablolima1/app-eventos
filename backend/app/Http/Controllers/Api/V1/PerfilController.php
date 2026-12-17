@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Data\PerfilData;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\FotoPerfilRequest;
 use App\Http\Requests\Api\PerfilRequest;
 use App\Models\User;
 use App\Services\DocumentoLegalService;
@@ -31,6 +32,22 @@ final class PerfilController extends Controller
     {
         return PerfilData::fromModel(
             $this->perfilService->atualizar($user, $request->toData()),
+            $this->documentoLegalService->temPendentes($user),
+        );
+    }
+
+    public function trocarFoto(FotoPerfilRequest $request, #[CurrentUser] User $user): PerfilData
+    {
+        return PerfilData::fromModel(
+            $this->perfilService->trocarFoto($user, $request->foto()),
+            $this->documentoLegalService->temPendentes($user),
+        );
+    }
+
+    public function removerFoto(#[CurrentUser] User $user): PerfilData
+    {
+        return PerfilData::fromModel(
+            $this->perfilService->removerFoto($user),
             $this->documentoLegalService->temPendentes($user),
         );
     }

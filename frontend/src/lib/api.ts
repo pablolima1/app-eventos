@@ -80,20 +80,25 @@ export async function api<T>(caminho: string, opcoes: Opcoes = {}): Promise<T> {
     const token = tokenAtual();
     let resposta: Response;
 
+    // FormData (envio de arquivo) vai como está: o navegador monta o multipart com o boundary.
+    const multipart = opcoes.body instanceof FormData;
+
     try {
         resposta = await fetch(montarUrl(caminho, opcoes.query), {
             method: opcoes.method ?? 'GET',
             headers: {
                 Accept: 'application/json',
-                ...(opcoes.body !== undefined
+                ...(opcoes.body !== undefined && !multipart
                     ? { 'Content-Type': 'application/json' }
                     : {}),
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
             body:
-                opcoes.body !== undefined
-                    ? JSON.stringify(opcoes.body)
-                    : undefined,
+                opcoes.body instanceof FormData
+                    ? opcoes.body
+                    : opcoes.body !== undefined
+                      ? JSON.stringify(opcoes.body)
+                      : undefined,
             signal: opcoes.signal,
         });
     } catch (erro) {

@@ -32,6 +32,7 @@ final class ModeracaoService
         private readonly DenunciaRepositoryInterface $denunciaRepository,
         private readonly UserRepositoryInterface $userRepository,
         private readonly EventoRepositoryInterface $eventoRepository,
+        private readonly PerfilService $perfilService,
     ) {}
 
     /**
@@ -167,7 +168,10 @@ final class ModeracaoService
             return;
         }
 
+        $avatar = $alvo->avatar_path;
+
         $this->userRepository->forceUpdate($alvo, ['bio' => null, 'instagram' => null, 'avatar_path' => null]);
+        DB::afterCommit(fn () => $this->perfilService->apagarArquivo($avatar));
     }
 
     /**

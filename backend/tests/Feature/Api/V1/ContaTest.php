@@ -106,13 +106,13 @@ describe('excluir conta', function () {
     });
 
     it('apaga a foto do perfil', function () {
-        Storage::fake();
-        Storage::put('avatares/ana.webp', 'foto');
+        Storage::fake('public');
+        Storage::disk('public')->put('avatares/ana.webp', 'foto');
         titular(['avatar_path' => 'avatares/ana.webp']);
 
         $this->deleteJson(route('api.v1.eu.destroy'))->assertNoContent();
 
-        Storage::assertMissing('avatares/ana.webp');
+        Storage::disk('public')->assertMissing('avatares/ana.webp');
     });
 
     it('deixa o mesmo celular criar uma conta nova depois', function () {

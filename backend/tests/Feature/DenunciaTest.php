@@ -10,6 +10,7 @@ use App\Models\Denuncia;
 use App\Models\Evento;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -145,14 +146,17 @@ describe('decisões', function () {
         expect($ana->refresh()->status)->toBe(StatusUsuario::Banido);
     });
 
-    it('remove bio e Instagram da pessoa', function () {
-        $ana = User::factory()->create(['name' => 'Ana', 'bio' => 'ofensa', 'instagram' => 'spam']);
+    it('remove bio, Instagram e foto da pessoa', function () {
+        Storage::fake('public');
+        Storage::disk('public')->put('avatares/ana.webp', 'foto');
+        $ana = User::factory()->create(['name' => 'Ana', 'bio' => 'ofensa', 'instagram' => 'spam', 'avatar_path' => 'avatares/ana.webp']);
 
         $this->actingAs(moderador())
             ->post(route('denuncias.resolver', denunciaContra($ana)), ['acao' => 'remocao_conteudo', 'motivo' => 'Bio ofensiva.']);
 
-        expect($ana->refresh())->bio->toBeNull()->instagram->toBeNull()->name->toBe('Ana')
+        expect($ana->refresh())->bio->toBeNull()->instagram->toBeNull()->avatar_path->toBeNull()->name->toBe('Ana')
             ->status->toBe(StatusUsuario::Ativo);
+        Storage::disk('public')->assertMissing('avatares/ana.webp');
     });
 
     it('tira o evento da agenda', function () {

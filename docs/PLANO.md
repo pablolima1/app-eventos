@@ -87,7 +87,7 @@ O push no iOS só funciona se o usuário adicionar o app à tela inicial. Incent
 
 O social deve ser um ponto **muito forte** do app, além da agenda de bares, eventos e restaurantes.
 
-- **Foto de perfil:** trocar a foto no app. A coluna `users.avatar_path` já existe, falta o envio (WebP, como as capas) e a moderação.
+- [x] **Foto de perfil:** feita em 2026-12-17. Recorte quadrado no aparelho, WebP de 512 px no disco público (`avatares/`); trocar, remover, e a moderação apaga o arquivo. Fotos de postagens: avaliar Cloudflare R2 quando o volume crescer (o código já usa `Storage::disk(Imagem::DISCO)`).
 - **Grupos de amigos de rolê:** grupo para combinar aonde ir (já citado acima, com votação entre eventos).
 - **Fotos do local por quem está lá:** postar foto só para quem estiver no raio do local, conferido pela geolocalização. No iPhone a checagem pode não funcionar no PWA por enquanto; decidir se o iPhone fica sem postar ou posta sem a trava até o app nativo.
 - **Comentários nas postagens**, com denúncia e moderação reaproveitando a fila que já existe.

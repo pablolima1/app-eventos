@@ -7,6 +7,7 @@ use App\Enums\Genero;
 use App\Enums\PapelUsuario;
 use App\Enums\StatusUsuario;
 use App\Enums\Visibilidade;
+use App\Support\Imagem;
 use Carbon\CarbonImmutable;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -21,6 +22,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -176,5 +178,13 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     public function consentimentos(): HasMany
     {
         return $this->hasMany(Consentimento::class);
+    }
+
+    /**
+     * Endereço público da foto de perfil (WebP quadrado no disco `public`).
+     */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar_path !== null ? Storage::disk(Imagem::DISCO)->url($this->avatar_path) : null;
     }
 }

@@ -85,3 +85,14 @@ describe('troca de imagem', function () {
         Storage::disk('public')->assertMissing($imagem->caminho(800));
     });
 });
+
+it('recorta o centro da foto quadrada sem aumentar fotos pequenas', function (int $largura, int $altura, int $lado) {
+    $caminho = $this->imagens->salvarQuadrada(UploadedFile::fake()->image('eu.jpg', $largura, $altura), 'avatares', 512, 'foto');
+
+    expect($caminho)->toStartWith('avatares/')->toEndWith('.webp')
+        ->and(getimagesizefromstring((string) Storage::disk('public')->get($caminho)))
+        ->{0}->toBe($lado)->{1}->toBe($lado);
+})->with([
+    'retrato grande' => [900, 1600, 512],
+    'paisagem pequena' => [400, 300, 300],
+]);

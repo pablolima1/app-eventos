@@ -33,22 +33,7 @@ final class ImagemService
      */
     public function salvar(UploadedFile $arquivo, string $prefixo, string $campo = 'capa'): Imagem
     {
-        $caminho = $arquivo->getRealPath();
-        $info = $caminho !== false ? @getimagesize($caminho) : false;
-
-        if ($caminho === false || $info === false || $info[0] * $info[1] > self::MAX_PIXELS) {
-            throw ValidationException::withMessages([$campo => 'Não foi possível ler esta imagem. Envie um JPG, PNG ou WebP.']);
-        }
-
-        $conteudo = file_get_contents($caminho);
-        $original = $conteudo !== false ? @imagecreatefromstring($conteudo) : false;
-
-        if ($original === false) {
-            throw ValidationException::withMessages([$campo => 'Não foi possível ler esta imagem. Envie um JPG, PNG ou WebP.']);
-        }
-
-        imagepalettetotruecolor($original);
-        $imagem = $this->corrigirOrientacao($original, $caminho, $info[2]);
+        $imagem = $this->abrir($arquivo, $campo);
         $largura = imagesx($imagem);
         $altura = imagesy($imagem);
         $pasta = $prefixo.'/'.Str::lower((string) Str::ulid());
@@ -75,6 +60,44 @@ final class ImagemService
             altura: $altura,
             larguras: $larguras,
         );
+    }
+
+    /**
+     * Foto quadrada (ex.: foto de perfil): recorta o centro e grava um único WebP de `$lado` pixels
+     * (menor se a original for menor).
+     *
+     * @return string Caminho do arquivo no disco público, ex.: "avatares/01jf….webp"
+     *
+     * @throws ValidationException quando o arquivo não é uma imagem legível
+     */
+    public function salvarQuadrada(UploadedFile $arquivo, string $prefixo, int $lado, string $campo): string
+    {
+        $imagem = $this->abrir($arquivo, $campo);
+        $menor = min(imagesx($imagem), imagesy($imagem));
+        $destino = max(1, min($lado, $menor));
+        $quadrada = imagecreatetruecolor($destino, $destino);
+
+        imagealphablending($quadrada, false);
+        imagesavealpha($quadrada, true);
+        imagecopyresampled(
+            $quadrada,
+            $imagem,
+            0,
+            0,
+            intdiv(imagesx($imagem) - $menor, 2),
+            intdiv(imagesy($imagem) - $menor, 2),
+            $destino,
+            $destino,
+            $menor,
+            $menor,
+        );
+
+        $caminho = $prefixo.'/'.Str::lower((string) Str::ulid()).'.webp';
+        ob_start();
+        imagewebp($quadrada, null, self::QUALIDADE);
+        Storage::disk(Imagem::DISCO)->put($caminho, (string) ob_get_clean());
+
+        return $caminho;
     }
 
     /**
@@ -127,6 +150,32 @@ final class ImagemService
         if ($imagem !== null) {
             Storage::disk(Imagem::DISCO)->deleteDirectory($imagem->pasta);
         }
+    }
+
+    /**
+     * Lê o upload já com a rotação do EXIF aplicada.
+     *
+     * @throws ValidationException quando o arquivo não é uma imagem legível
+     */
+    private function abrir(UploadedFile $arquivo, string $campo): GdImage
+    {
+        $caminho = $arquivo->getRealPath();
+        $info = $caminho !== false ? @getimagesize($caminho) : false;
+
+        if ($caminho === false || $info === false || $info[0] * $info[1] > self::MAX_PIXELS) {
+            throw ValidationException::withMessages([$campo => 'Não foi possível ler esta imagem. Envie um JPG, PNG ou WebP.']);
+        }
+
+        $conteudo = file_get_contents($caminho);
+        $original = $conteudo !== false ? @imagecreatefromstring($conteudo) : false;
+
+        if ($original === false) {
+            throw ValidationException::withMessages([$campo => 'Não foi possível ler esta imagem. Envie um JPG, PNG ou WebP.']);
+        }
+
+        imagepalettetotruecolor($original);
+
+        return $this->corrigirOrientacao($original, $caminho, $info[2]);
     }
 
     /**

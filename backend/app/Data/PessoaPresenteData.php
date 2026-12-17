@@ -6,7 +6,6 @@ namespace App\Data;
 
 use App\Enums\StatusPresenca;
 use App\Models\Presenca;
-use Illuminate\Support\Facades\Storage;
 use Spatie\LaravelData\Data;
 
 /**
@@ -31,7 +30,7 @@ final class PessoaPresenteData extends Data
             public_id: $user->public_id,
             nome: $user->name,
             instagram: $user->instagram,
-            avatar_url: $user->avatar_path !== null ? Storage::url($user->avatar_path) : null,
+            avatar_url: $user->avatarUrl(),
             status: $presenca->status,
             voce_segue: (bool) ($presenca->getAttributes()['visitante_segue'] ?? false),
         );

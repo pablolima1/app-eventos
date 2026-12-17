@@ -15,8 +15,8 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { toast } from 'sonner';
-import { Avatar } from '@/components/avatar';
 import { Botao, Girando } from '@/components/botao';
+import { FotoPerfil } from '@/components/foto-perfil';
 import { EstadoVazio } from '@/components/estado-vazio';
 import { Painel } from '@/components/painel';
 import { PerfilForm } from '@/components/perfil-form';
@@ -65,12 +65,7 @@ export default function PerfilPage() {
     return (
         <div className="px-5 pt-safe">
             <header className="flex items-center gap-4 pt-6 pb-8">
-                <Avatar
-                    nome={perfil.data.nome || '?'}
-                    url={perfil.data.avatar_url}
-                    semente={perfil.data.public_id}
-                    className="size-16 text-xl"
-                />
+                <FotoPerfil perfil={perfil.data} />
                 <div className="min-w-0">
                     <h1 className="truncate font-display text-2xl font-bold">
                         {perfil.data.nome || 'Seu perfil'}

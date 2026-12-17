@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Models\User;
-use Illuminate\Support\Facades\Storage;
 use Spatie\LaravelData\Data;
 
 /**
@@ -43,7 +42,7 @@ final class PessoaData extends Data
         return new self(
             public_id: $user->public_id,
             nome: $user->name,
-            avatar_url: $user->avatar_path !== null ? Storage::url($user->avatar_path) : null,
+            avatar_url: $user->avatarUrl(),
             instagram: $user->instagram,
             bio: $user->bio,
             voce_segue: $voceSegue,

@@ -406,6 +406,38 @@ export function useAtualizarPerfil() {
     });
 }
 
+/** Envia a foto já recortada no aparelho (ver `prepararFoto`). */
+export function useTrocarFoto() {
+    const cliente = useQueryClient();
+    const token = useToken();
+
+    return useMutation({
+        mutationFn: (foto: Blob) => {
+            const dados = new FormData();
+            dados.append('foto', foto, 'foto.jpg');
+
+            return api<App.Data.PerfilData>('/eu/foto', {
+                method: 'POST',
+                body: dados,
+            });
+        },
+        onSuccess: (perfil) =>
+            cliente.setQueryData([...chaves.perfil, token], perfil),
+    });
+}
+
+export function useRemoverFoto() {
+    const cliente = useQueryClient();
+    const token = useToken();
+
+    return useMutation({
+        mutationFn: () =>
+            api<App.Data.PerfilData>('/eu/foto', { method: 'DELETE' }),
+        onSuccess: (perfil) =>
+            cliente.setQueryData([...chaves.perfil, token], perfil),
+    });
+}
+
 export function useSair() {
     const cliente = useQueryClient();
 
