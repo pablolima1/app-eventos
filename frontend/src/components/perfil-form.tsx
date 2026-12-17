@@ -24,13 +24,32 @@ type Props = {
     onSalvo: (perfil: App.Data.PerfilData) => void;
 };
 
-/** Data máxima de nascimento para ter 18 anos hoje ("2009-01-13"). */
+const IDADE_MINIMA = 18;
+
+/** Data máxima de nascimento para ter 18 anos hoje ("2009-01-13"), no fuso do aparelho. */
 function limiteDeIdade(): string {
     const hoje = new Date();
+    const ano = String(hoje.getFullYear() - IDADE_MINIMA).padStart(4, '0');
+    const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoje.getDate()).padStart(2, '0');
 
-    return new Date(hoje.getFullYear() - 18, hoje.getMonth(), hoje.getDate())
-        .toISOString()
-        .slice(0, 10);
+    return `${ano}-${mes}-${dia}`;
+}
+
+/**
+ * Erro da data de nascimento conferido no aparelho. Sem isso, o `max` do campo fazia o Safari do
+ * iPhone barrar o envio em silêncio: o botão não respondia e nada dizia o que corrigir.
+ */
+function erroDeNascimento(nascimento: string): string | undefined {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(nascimento)) {
+        return undefined;
+    }
+
+    if (nascimento > limiteDeIdade()) {
+        return `O app é só para maiores de ${IDADE_MINIMA} anos.`;
+    }
+
+    return undefined;
 }
 
 export function PerfilForm({ perfil, modo, rotuloBotao, onSalvo }: Props) {
@@ -48,9 +67,18 @@ export function PerfilForm({ perfil, modo, rotuloBotao, onSalvo }: Props) {
     );
     const erros = salvar.error instanceof ApiError ? salvar.error : null;
     const nascimentoTravado = perfil.data_nascimento !== null;
+    const erroNascimento = nascimentoTravado
+        ? undefined
+        : erroDeNascimento(nascimento);
 
     const enviar = (event: FormEvent) => {
         event.preventDefault();
+
+        if (erroNascimento) {
+            vibrar(40);
+
+            return;
+        }
 
         salvar.mutate(
             {
@@ -85,7 +113,7 @@ export function PerfilForm({ perfil, modo, rotuloBotao, onSalvo }: Props) {
         genero !== null;
 
     return (
-        <form onSubmit={enviar} className="space-y-7">
+        <form onSubmit={enviar} noValidate className="space-y-7">
             <Campo
                 rotulo="Como você quer ser chamado"
                 autoComplete="name"
@@ -113,7 +141,7 @@ export function PerfilForm({ perfil, modo, rotuloBotao, onSalvo }: Props) {
                     max={limiteDeIdade()}
                     value={nascimento}
                     onChange={(event) => setNascimento(event.target.value)}
-                    erro={erros?.campo('data_nascimento')}
+                    erro={erroNascimento ?? erros?.campo('data_nascimento')}
                     dica="O app é para maiores de 18. Não dá para mudar depois, e sua idade nunca aparece para ninguém."
                 />
             )}
