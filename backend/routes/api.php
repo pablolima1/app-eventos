@@ -37,10 +37,12 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     Route::get('legal/{tipo}', [DocumentoLegalController::class, 'show'])->name('legal.show');
     Route::post('sugestoes-evento', [SugestaoEventoController::class, 'store'])->name('sugestoes-evento.store')->middleware('throttle:5,60');
 
-    // Login: sem senha, por código no celular ou Google.
+    // Login: sem senha, por código no e-mail ou no celular, ou Google.
     Route::prefix('auth')->name('auth.')->middleware('throttle:login-app')->group(function () {
         Route::post('telefone/codigo', [AuthController::class, 'enviarCodigo'])->name('telefone.codigo');
         Route::post('telefone/entrar', [AuthController::class, 'entrarComTelefone'])->name('telefone.entrar');
+        Route::post('email/codigo', [AuthController::class, 'enviarCodigoPorEmail'])->name('email.codigo');
+        Route::post('email/entrar', [AuthController::class, 'entrarComEmail'])->name('email.entrar');
         Route::post('google', [AuthController::class, 'entrarComGoogle'])->name('google');
     });
 

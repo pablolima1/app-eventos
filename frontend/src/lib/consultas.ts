@@ -341,6 +341,39 @@ export function useEntrarComTelefone() {
     });
 }
 
+export function usePedirCodigoPorEmail() {
+    return useMutation({
+        mutationFn: (email: string) =>
+            api<{ mensagem: string; validade_minutos: number }>(
+                '/auth/email/codigo',
+                {
+                    method: 'POST',
+                    body: { email },
+                },
+            ),
+    });
+}
+
+export function useEntrarComEmail() {
+    const cliente = useQueryClient();
+
+    return useMutation({
+        mutationFn: (dados: { email: string; codigo: string }) =>
+            api<App.Data.SessaoData>('/auth/email/entrar', {
+                method: 'POST',
+                body: { ...dados, dispositivo: nomeDoAparelho() },
+            }),
+        onSuccess: (sessao) => {
+            definirToken(sessao.token);
+            cliente.setQueryData(
+                [...chaves.perfil, sessao.token],
+                sessao.usuario,
+            );
+            void cliente.invalidateQueries({ queryKey: ['evento'] });
+        },
+    });
+}
+
 export function useEntrarComGoogle() {
     const cliente = useQueryClient();
 

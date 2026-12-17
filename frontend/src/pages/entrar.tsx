@@ -1,5 +1,5 @@
 import { OTPInput } from 'input-otp';
-import { ArrowLeft, MessageSquareText } from 'lucide-react';
+import { ArrowLeft, MailCheck } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -12,37 +12,37 @@ import { ApiError } from '@/lib/api';
 import {
     useAceitarTermos,
     useDocumentosLegais,
+    useEntrarComEmail,
     useEntrarComGoogle,
-    useEntrarComTelefone,
-    usePedirCodigo,
+    usePedirCodigoPorEmail,
     versoesDos,
 } from '@/lib/consultas';
-import { mascaraCelular } from '@/lib/formatters';
 import { destinoSeguro, rotas } from '@/lib/rotas';
 import { cn, vibrar } from '@/lib/utils';
 
 const ESPERA_REENVIO = 60;
+const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Entrar sem senha: com o Google ou com o celular + código de 6 dígitos. Volta para a tela de onde
- * veio.
+ * Entrar sem senha: com o Google ou com o e-mail + código de 6 dígitos. Volta para a tela de onde
+ * veio. O login pelo celular existe na API, mas fica escondido até haver provedor de SMS/WhatsApp.
  */
 export default function EntrarPage() {
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const voltar = destinoSeguro(params.get('voltar'));
-    const [telefone, setTelefone] = useState('');
-    const [etapa, setEtapa] = useState<'telefone' | 'codigo'>('telefone');
+    const [email, setEmail] = useState('');
+    const [etapa, setEtapa] = useState<'email' | 'codigo'>('email');
     const [codigo, setCodigo] = useState('');
     const [espera, setEspera] = useState(0);
     const [aceite, setAceite] = useState(false);
     const [avisoAceite, setAvisoAceite] = useState(false);
-    const pedir = usePedirCodigo();
-    const entrar = useEntrarComTelefone();
+    const pedir = usePedirCodigoPorEmail();
+    const entrar = useEntrarComEmail();
     const entrarGoogle = useEntrarComGoogle();
     const documentos = useDocumentosLegais();
     const aceitar = useAceitarTermos();
-    const digitos = telefone.replace(/\D/g, '');
+    const emailLimpo = email.trim().toLowerCase();
 
     useEffect(() => {
         if (espera <= 0) {
@@ -92,7 +92,7 @@ export default function EntrarPage() {
     const enviarCodigo = (event?: FormEvent) => {
         event?.preventDefault();
 
-        pedir.mutate(digitos, {
+        pedir.mutate(emailLimpo, {
             onSuccess: () => {
                 setEtapa('codigo');
                 setCodigo('');
@@ -103,7 +103,7 @@ export default function EntrarPage() {
 
     const conferir = (valor: string) => {
         entrar.mutate(
-            { telefone: digitos, codigo: valor },
+            { email: emailLimpo, codigo: valor },
             {
                 onSuccess: seguirDepoisDeEntrar,
                 onError: () => {
@@ -114,9 +114,9 @@ export default function EntrarPage() {
         );
     };
 
-    const erroTelefone =
+    const erroEmail =
         pedir.error instanceof ApiError
-            ? (pedir.error.campo('telefone') ?? pedir.error.message)
+            ? (pedir.error.campo('email') ?? pedir.error.message)
             : undefined;
     const erroGoogle =
         entrarGoogle.error instanceof ApiError
@@ -134,7 +134,7 @@ export default function EntrarPage() {
                 type="button"
                 aria-label="Voltar"
                 onClick={() =>
-                    etapa === 'codigo' ? setEtapa('telefone') : navigate(-1)
+                    etapa === 'codigo' ? setEtapa('email') : navigate(-1)
                 }
                 className="mt-2 -ml-3 flex size-11 items-center justify-center rounded-full active:bg-surface"
             >
@@ -142,9 +142,9 @@ export default function EntrarPage() {
             </button>
 
             <AnimatePresence mode="wait" initial={false}>
-                {etapa === 'telefone' ? (
+                {etapa === 'email' ? (
                     <motion.form
-                        key="telefone"
+                        key="email"
                         onSubmit={enviarCodigo}
                         initial={{ x: -24, opacity: 0 }}
                         animate={{ x: 0, opacity: 1 }}
@@ -157,7 +157,7 @@ export default function EntrarPage() {
                         </h1>
                         <p className="mt-2 text-muted">
                             Sem senha: entre com o Google ou receba um código no
-                            celular.
+                            seu e-mail.
                         </p>
 
                         <BotaoGoogle
@@ -189,19 +189,18 @@ export default function EntrarPage() {
 
                         <div className="mt-6">
                             <Campo
-                                rotulo="Seu celular"
-                                type="tel"
-                                inputMode="tel"
-                                autoComplete="tel-national"
-                                placeholder="(31) 98765-4321"
-                                autoFocus
-                                value={telefone}
+                                rotulo="Seu e-mail"
+                                type="email"
+                                inputMode="email"
+                                autoComplete="email"
+                                autoCapitalize="none"
+                                spellCheck={false}
+                                placeholder="voce@exemplo.com"
+                                value={email}
                                 onChange={(event) =>
-                                    setTelefone(
-                                        mascaraCelular(event.target.value),
-                                    )
+                                    setEmail(event.target.value)
                                 }
-                                erro={erroTelefone}
+                                erro={erroEmail}
                             />
                         </div>
 
@@ -211,7 +210,9 @@ export default function EntrarPage() {
                                 type="submit"
                                 tamanho="lg"
                                 className="w-full"
-                                disabled={digitos.length !== 11 || !aceite}
+                                disabled={
+                                    !FORMATO_EMAIL.test(emailLimpo) || !aceite
+                                }
                                 carregando={pedir.isPending}
                             >
                                 Receber código
@@ -228,17 +229,17 @@ export default function EntrarPage() {
                         className="flex flex-1 flex-col pt-6"
                     >
                         <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/15">
-                            <MessageSquareText className="size-7 text-primary" />
+                            <MailCheck className="size-7 text-primary" />
                         </span>
                         <h1 className="mt-5 font-display text-4xl leading-tight font-extrabold tracking-tight">
                             Digite o código
                         </h1>
                         <p className="mt-2 text-muted">
                             Enviamos 6 números para{' '}
-                            <span className="font-semibold text-foreground">
-                                {telefone}
+                            <span className="font-semibold break-all text-foreground">
+                                {emailLimpo}
                             </span>
-                            .
+                            . Se não chegar em instantes, olhe o spam.
                         </p>
 
                         <motion.div

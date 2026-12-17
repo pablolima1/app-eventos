@@ -118,7 +118,7 @@ O social deve ser um ponto **muito forte** do app, além da agenda de bares, eve
 
 **Entra:**
 - [x] Lista de eventos (Hoje e Próximos) + página do evento (atrações, local, mapa)
-- [ ] Login com Google ou telefone, perfil com @ do Instagram, gênero e faixa etária
+- [x] Login com Google ou código por e-mail (gratuito), perfil com @ do Instagram, gênero e faixa etária. O login por telefone já existe na API, mas fica escondido no PWA até haver provedor de SMS/WhatsApp (custo por mensagem)
 - [x] Vou / Talvez (anônimo ou público)
 - [x] Termômetro e perfil do público agregado
 - [x] Compartilhar no Story

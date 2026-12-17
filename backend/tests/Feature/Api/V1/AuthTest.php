@@ -2,11 +2,13 @@
 
 use App\Enums\ProvedorSocial;
 use App\Enums\StatusUsuario;
+use App\Mail\CodigoDeLogin;
 use App\Models\ContaSocial;
 use App\Models\User;
 use App\Services\Contracts\EnviadorDeCodigo;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
 
 /**
  * Guarda os códigos "enviados" para o teste ler.
@@ -33,6 +35,20 @@ function pedirCodigo(string $telefone = '31987654321'): string
     test()->postJson(route('api.v1.auth.telefone.codigo'), ['telefone' => $telefone])->assertAccepted();
 
     return test()->enviador->enviados['31987654321'];
+}
+
+function pedirCodigoPorEmail(string $email = 'ana@gmail.com'): string
+{
+    test()->postJson(route('api.v1.auth.email.codigo'), ['email' => $email])->assertAccepted();
+
+    $codigo = null;
+    Mail::assertSent(CodigoDeLogin::class, function (CodigoDeLogin $mail) use (&$codigo): bool {
+        $codigo = $mail->codigo;
+
+        return $mail->hasTo('ana@gmail.com');
+    });
+
+    return (string) $codigo;
 }
 
 function fakeGoogle(array $dados = []): void
@@ -143,6 +159,88 @@ describe('login por telefone', function () {
 
         $this->postJson(route('api.v1.auth.telefone.entrar'), ['telefone' => '31987654321', 'codigo' => pedirCodigo()])
             ->assertOk();
+    });
+});
+
+describe('login por e-mail', function () {
+    beforeEach(fn () => Mail::fake());
+
+    it('envia o código e cria a conta com o e-mail verificado', function () {
+        $codigo = pedirCodigoPorEmail(' Ana@Gmail.com ');
+
+        $resposta = $this->postJson(route('api.v1.auth.email.entrar'), [
+            'email' => 'ana@gmail.com', 'codigo' => $codigo, 'dispositivo' => 'Android',
+        ]);
+
+        $resposta->assertOk()
+            ->assertJsonPath('novo_usuario', true)
+            ->assertJsonPath('usuario.email', 'ana@gmail.com')
+            ->assertJsonPath('usuario.perfil_completo', false);
+
+        $user = User::query()->where('email', 'ana@gmail.com')->sole();
+        expect($user->email_verified_at)->not->toBeNull()
+            ->and($user->tokens()->sole()->name)->toBe('Android');
+    });
+
+    it('entra na conta que já tem o e-mail, como a criada pelo Google', function () {
+        $user = User::factory()->create(['email' => 'ana@gmail.com']);
+
+        $this->postJson(route('api.v1.auth.email.entrar'), ['email' => 'Ana@gmail.com', 'codigo' => pedirCodigoPorEmail()])
+            ->assertOk()
+            ->assertJsonPath('novo_usuario', false)
+            ->assertJsonPath('usuario.public_id', $user->public_id);
+    });
+
+    it('aceita o código uma vez só', function () {
+        $codigo = pedirCodigoPorEmail();
+        $this->postJson(route('api.v1.auth.email.entrar'), ['email' => 'ana@gmail.com', 'codigo' => $codigo])->assertOk();
+
+        $this->postJson(route('api.v1.auth.email.entrar'), ['email' => 'ana@gmail.com', 'codigo' => $codigo])
+            ->assertJsonValidationErrors(['codigo' => 'Código expirado']);
+    });
+
+    it('não aceita o código de outro e-mail', function () {
+        $codigo = pedirCodigoPorEmail();
+
+        $this->postJson(route('api.v1.auth.email.entrar'), ['email' => 'bia@gmail.com', 'codigo' => $codigo])
+            ->assertJsonValidationErrors(['codigo' => 'Código expirado']);
+    });
+
+    it('manda o código no assunto e no corpo do e-mail', function () {
+        $mail = new CodigoDeLogin('482913');
+
+        $mail->assertHasSubject('Seu código de acesso: 482913');
+        $mail->assertSeeInHtml('482913');
+        $mail->assertSeeInText('10 minutos');
+    });
+
+    it('recusa código errado', function () {
+        $codigo = pedirCodigoPorEmail();
+
+        $this->postJson(route('api.v1.auth.email.entrar'), ['email' => 'ana@gmail.com', 'codigo' => $codigo === '111111' ? '222222' : '111111'])
+            ->assertJsonValidationErrors(['codigo' => 'Código incorreto.']);
+    });
+
+    it('limita o reenvio a um código por minuto', function () {
+        pedirCodigoPorEmail();
+
+        $this->postJson(route('api.v1.auth.email.codigo'), ['email' => 'ana@gmail.com'])
+            ->assertJsonValidationErrors(['email' => 'Aguarde']);
+        Mail::assertSentCount(1);
+    });
+
+    it('recusa e-mail inválido', function (string $email) {
+        $this->postJson(route('api.v1.auth.email.codigo'), ['email' => $email])
+            ->assertJsonValidationErrors('email');
+
+        Mail::assertNothingSent();
+    })->with(['sem arroba' => 'ana.gmail.com', 'vazio' => '']);
+
+    it('barra contas banidas', function () {
+        User::factory()->create(['email' => 'ana@gmail.com'])->forceFill(['status' => StatusUsuario::Banido])->save();
+
+        $this->postJson(route('api.v1.auth.email.entrar'), ['email' => 'ana@gmail.com', 'codigo' => pedirCodigoPorEmail()])
+            ->assertForbidden();
     });
 });
 

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\EmailLoginRequest;
 use App\Http\Requests\Api\GoogleLoginRequest;
 use App\Http\Requests\Api\TelefoneLoginRequest;
 use App\Models\User;
@@ -36,6 +37,28 @@ final class AuthController extends Controller
     {
         return response()->json($this->authService->entrarComTelefone(
             $request->telefone(),
+            $request->string('codigo')->toString(),
+            $request->dispositivo(),
+        ));
+    }
+
+    /**
+     * Envia o código de 6 dígitos para o e-mail.
+     */
+    public function enviarCodigoPorEmail(EmailLoginRequest $request): JsonResponse
+    {
+        $this->authService->solicitarCodigoPorEmail($request->email());
+
+        return response()->json([
+            'mensagem' => 'Enviamos um código para o seu e-mail.',
+            'validade_minutos' => AuthService::VALIDADE_CODIGO_MINUTOS,
+        ], 202);
+    }
+
+    public function entrarComEmail(EmailLoginRequest $request): JsonResponse
+    {
+        return response()->json($this->authService->entrarComEmail(
+            $request->email(),
             $request->string('codigo')->toString(),
             $request->dispositivo(),
         ));
