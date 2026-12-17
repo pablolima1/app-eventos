@@ -57,7 +57,8 @@ export function BotaoGoogle({
                 });
                 google.renderButton(elemento, {
                     type: 'standard',
-                    theme: 'filled_black',
+                    // Branco: é o que o Google indica para fundo escuro e destaca bem no tema do app.
+                    theme: 'outline',
                     size: 'large',
                     text: 'continue_with',
                     shape: 'pill',
@@ -85,11 +86,17 @@ export function BotaoGoogle({
     return (
         <div className={cn('space-y-6', className)}>
             <div className="relative">
+                {/*
+                 * O botão vem num iframe de tema claro. Com o `color-scheme: dark` do app, o navegador
+                 * pinta um fundo opaco atrás do iframe (o "quadrado" em volta do botão redondo).
+                 * Com o mesmo esquema no contêiner, o fundo fica transparente.
+                 */}
                 <div
                     ref={alvo}
+                    style={{ colorScheme: 'light' }}
                     className={cn(
                         'flex min-h-11 w-full items-center justify-center transition-opacity',
-                        bloqueado && 'opacity-50',
+                        bloqueado && 'opacity-60',
                     )}
                 />
                 {bloqueado && (
