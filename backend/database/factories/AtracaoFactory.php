@@ -26,9 +26,16 @@ class AtracaoFactory extends Factory
 
         return [
             'nome' => $nome,
-            'slug' => Str::slug($nome),
+            // Derivados do nome final: com o nome sorteado, um teste que passa 'nome' herdava o
+            // Instagram de outro (ex.: "DJ Sol" com @dj_luana) e a busca achava atrações a mais.
+            'slug' => fn (array $atributos): string => Str::slug(self::texto($atributos['nome'])),
             'tipo' => $tipo,
-            'instagram' => Str::limit(Str::slug($nome, '_'), 30, ''),
+            'instagram' => fn (array $atributos): string => Str::limit(Str::slug(self::texto($atributos['nome']), '_'), 30, ''),
         ];
+    }
+
+    private static function texto(mixed $valor): string
+    {
+        return is_string($valor) ? $valor : '';
     }
 }
