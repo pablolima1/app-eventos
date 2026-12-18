@@ -428,7 +428,7 @@ export function useAtualizarPerfil() {
     });
 }
 
-/** Envia a foto já recortada no aparelho (ver `prepararFoto`). */
+/** Envia a foto já recortada no aparelho (ver `recortarFoto`). */
 export function useTrocarFoto() {
     const cliente = useQueryClient();
     const token = useToken();

@@ -1,18 +1,22 @@
 import { Camera } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { toast } from 'sonner';
+import { AjustarFoto } from '@/components/ajustar-foto';
 import { Avatar } from '@/components/avatar';
 import { Botao, Girando } from '@/components/botao';
 import { Painel } from '@/components/painel';
 import { ApiError } from '@/lib/api';
 import { useRemoverFoto, useTrocarFoto } from '@/lib/consultas';
-import { prepararFoto } from '@/lib/foto';
+import { lerFoto, recortarFoto } from '@/lib/foto';
+import type { Recorte } from '@/lib/foto';
 import { vibrar } from '@/lib/utils';
 
+type Escolhida = { arquivo: File; foto: ImageBitmap };
+
 /**
- * Foto do próprio perfil: toque para escolher da galeria (ou tirar uma) e, se já tiver foto,
- * trocar ou remover.
+ * Foto do próprio perfil: toque para escolher da galeria (ou tirar uma), ajuste o enquadramento
+ * e, se já tiver foto, troque ou remova.
  */
 export function FotoPerfil({ perfil }: { perfil: App.Data.PerfilData }) {
     const entrada = useRef<HTMLInputElement>(null);
@@ -20,6 +24,7 @@ export function FotoPerfil({ perfil }: { perfil: App.Data.PerfilData }) {
     const remover = useRemoverFoto();
     const [preparando, setPreparando] = useState(false);
     const [opcoes, setOpcoes] = useState(false);
+    const [escolhida, setEscolhida] = useState<Escolhida | null>(null);
     const ocupado = preparando || trocar.isPending || remover.isPending;
     const temFoto = perfil.avatar_url !== null;
 
@@ -28,18 +33,7 @@ export function FotoPerfil({ perfil }: { perfil: App.Data.PerfilData }) {
         entrada.current?.click();
     };
 
-    const enviar = async (event: ChangeEvent<HTMLInputElement>) => {
-        const arquivo = event.target.files?.[0];
-        event.target.value = '';
-
-        if (!arquivo) {
-            return;
-        }
-
-        setPreparando(true);
-        const foto = await prepararFoto(arquivo);
-        setPreparando(false);
-
+    const enviar = (foto: Blob) =>
         trocar.mutate(foto, {
             onSuccess: () => {
                 vibrar(15);
@@ -53,6 +47,48 @@ export function FotoPerfil({ perfil }: { perfil: App.Data.PerfilData }) {
                         'Não deu para enviar a foto. Tente de novo.',
                 ),
         });
+
+    const selecionar = async (event: ChangeEvent<HTMLInputElement>) => {
+        const arquivo = event.target.files?.[0];
+        event.target.value = '';
+
+        if (!arquivo) {
+            return;
+        }
+
+        setPreparando(true);
+        const foto = await lerFoto(arquivo);
+        setPreparando(false);
+
+        // O navegador não leu a foto: vai como está, e o servidor recorta o centro.
+        if (!foto) {
+            enviar(arquivo);
+
+            return;
+        }
+
+        setEscolhida({ arquivo, foto });
+    };
+
+    const cancelar = useCallback(() => {
+        setEscolhida((atual) => {
+            atual?.foto.close();
+
+            return null;
+        });
+    }, []);
+
+    const confirmar = async (recorte: Recorte) => {
+        if (!escolhida) {
+            return;
+        }
+
+        setEscolhida(null);
+        setPreparando(true);
+        const foto = await recortarFoto(escolhida.foto, recorte);
+        escolhida.foto.close();
+        setPreparando(false);
+        enviar(foto ?? escolhida.arquivo);
     };
 
     return (
@@ -88,8 +124,16 @@ export function FotoPerfil({ perfil }: { perfil: App.Data.PerfilData }) {
                 type="file"
                 accept="image/*"
                 className="hidden"
-                onChange={(event) => void enviar(event)}
+                onChange={(event) => void selecionar(event)}
             />
+
+            {escolhida && (
+                <AjustarFoto
+                    foto={escolhida.foto}
+                    onCancelar={cancelar}
+                    onConfirmar={(recorte) => void confirmar(recorte)}
+                />
+            )}
 
             <Painel
                 aberto={opcoes}
