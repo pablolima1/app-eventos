@@ -7,13 +7,15 @@ namespace App\Data;
 use App\Enums\StatusEvento;
 use App\Enums\StatusUsuario;
 use App\Enums\TipoAlvoDenuncia;
+use App\Enums\TipoEvento;
 use App\Models\Evento;
 use App\Models\User;
 use Spatie\LaravelData\Data;
 
 /**
  * O que a moderação precisa ver do alvo de uma denúncia. Sem contato nem idade: só o necessário para decidir.
- * Para evento, espera `local` carregado.
+ * Para evento, espera `local` carregado. `horario_do_local`: o evento é um horário de funcionamento,
+ * que se acerta no cadastro do local (`local_id`), não no evento.
  */
 final class AlvoModeracaoData extends Data
 {
@@ -32,6 +34,8 @@ final class AlvoModeracaoData extends Data
         public ?string $inicia_em,
         public ?int $evento_id,
         public bool $equipe,
+        public ?int $local_id = null,
+        public bool $horario_do_local = false,
     ) {}
 
     public static function fromModel(User|Evento $alvo): self
@@ -52,6 +56,8 @@ final class AlvoModeracaoData extends Data
                 inicia_em: $alvo->inicia_em->toIso8601String(),
                 evento_id: $alvo->id,
                 equipe: false,
+                local_id: $alvo->local_id,
+                horario_do_local: $alvo->tipo === TipoEvento::Funcionamento,
             );
         }
 

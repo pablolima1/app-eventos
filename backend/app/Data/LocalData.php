@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Models\Local;
+use App\Models\LocalExcecao;
 use App\Models\LocalHorario;
 use Spatie\LaravelData\Data;
 
@@ -36,6 +37,8 @@ final class LocalData extends Data
         public ?int $eventos_count,
         /** @var list<LocalHorarioData> */
         public array $horarios = [],
+        /** @var list<LocalExcecaoData> */
+        public array $excecoes = [],
     ) {}
 
     public static function fromModel(Local $local): self
@@ -63,6 +66,9 @@ final class LocalData extends Data
             eventos_count: is_numeric($eventosCount) ? (int) $eventosCount : null,
             horarios: $local->relationLoaded('horarios')
                 ? array_values($local->horarios->map(fn (LocalHorario $horario): LocalHorarioData => LocalHorarioData::fromModel($horario))->all())
+                : [],
+            excecoes: $local->relationLoaded('excecoes')
+                ? array_values($local->excecoes->map(fn (LocalExcecao $excecao): LocalExcecaoData => LocalExcecaoData::fromModel($excecao))->all())
                 : [],
         );
     }

@@ -6,6 +6,7 @@ use App\Enums\TipoEvento;
 use App\Models\Cidade;
 use App\Models\Evento;
 use App\Models\Local;
+use App\Models\LocalExcecao;
 use App\Models\LocalHorario;
 use App\Models\User;
 use App\Services\FuncionamentoService;
@@ -192,4 +193,15 @@ describe('noite como evento', function () {
         expect($noite->fresh()?->total_vou)->toBe(1)
             ->and($noite->fresh()?->status)->toBe(StatusEvento::Publicado);
     });
+});
+
+it('não mostra em "Abertos agora" o local fechado hoje por exceção', function () {
+    $fechado = localComHorario($this->cidade, 'Fechado Hoje', [[5, '18:00', '02:00']]);
+    localComHorario($this->cidade, 'Bar Aberto', [[5, '18:00', '02:00']]);
+    LocalExcecao::factory()->for($fechado)->create(['data' => '2027-01-15']);
+    app(FuncionamentoService::class)->sincronizar($fechado);
+
+    $this->getJson(route('api.v1.locais.abertos', ['cidade' => 'pedro-leopoldo']))
+        ->assertOk()
+        ->assertJsonPath('*.evento.titulo', ['Bar Aberto']);
 });

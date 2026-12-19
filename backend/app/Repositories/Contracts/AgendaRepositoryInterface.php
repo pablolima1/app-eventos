@@ -56,7 +56,8 @@ interface AgendaRepositoryInterface
     public function contagemDoPublico(Evento $evento): array;
 
     /**
-     * Locais com horário semanal cadastrado, em cidades ativas, com `cidade` e `horarios`. Com
+     * Locais com horário semanal ou horário especial por vir, em cidades ativas, com `cidade`,
+     * `horarios` e as `excecoes` de ontem em diante. Com
      * `centro`, só os locais a até `raioKm` dele, com a distância em `distancia_m`.
      *
      * @return Collection<int, Local>

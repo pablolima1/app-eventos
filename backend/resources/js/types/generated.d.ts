@@ -32,6 +32,8 @@ local: string | null,
 inicia_em: string | null,
 evento_id: number | null,
 equipe: boolean,
+local_id: number | null,
+horario_do_local: boolean,
 };
 export type AmigoData = {
 public_id: string,
@@ -271,6 +273,14 @@ parceiro: boolean,
 verificado: boolean,
 eventos_count: number | null,
 horarios: App.Data.LocalHorarioData[],
+excecoes: App.Data.LocalExcecaoData[],
+};
+export type LocalExcecaoData = {
+data: string,
+fechado: boolean,
+abre: string | null,
+fecha: string | null,
+motivo: string | null,
 };
 export type LocalFiltrosData = {
 busca: string | null,
@@ -293,6 +303,7 @@ telefone: string | null,
 parceiro: boolean,
 verificado: boolean,
 horarios: App.Data.LocalHorarioData[],
+excecoes: App.Data.LocalExcecaoData[],
 };
 export type LocalHorarioData = {
 dia_semana: number,
@@ -457,7 +468,7 @@ export type EventoPeriodo = 'proximos' | 'passados' | 'todos';
 export type FonteEvento = 'manual' | 'instagram' | 'parceiro';
 export type Genero = 'mulher' | 'homem' | 'nao_binario' | 'prefiro_nao_dizer';
 export type LocalOrdenacao = 'nome' | 'created_at';
-export type MotivoDenuncia = 'assedio' | 'perfil_falso' | 'menor_de_idade' | 'conteudo_improprio' | 'spam' | 'outro';
+export type MotivoDenuncia = 'assedio' | 'perfil_falso' | 'menor_de_idade' | 'conteudo_improprio' | 'spam' | 'local_fechado' | 'outro';
 export type PapelUsuario = 'usuario' | 'moderador' | 'admin';
 export type PeriodoAgenda = 'hoje' | 'fim_de_semana' | 'proximos';
 export type PrecoTipo = 'gratuito' | 'pago' | 'nao_informado';

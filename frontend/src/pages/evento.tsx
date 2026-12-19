@@ -2,6 +2,7 @@ import {
     Flag,
     ArrowLeft,
     CalendarDays,
+    CircleSlash,
     ChevronRight,
     Eye,
     Instagram,
@@ -34,6 +35,7 @@ import { BarraTermometro } from '@/components/termometro';
 import { ApiError } from '@/lib/api';
 import {
     registrarVisualizacao,
+    useDenunciar,
     usePerfil,
     usePresenca,
     useEvento,
@@ -374,6 +376,12 @@ function Detalhe({ detalhe }: { detalhe: App.Data.EventoDetalheData }) {
                     </Secao>
                 )}
 
+                {funcionamento &&
+                    !cancelado &&
+                    Date.parse(evento.inicia_em) <= Date.now() && (
+                        <AvisarFechado slug={evento.slug} />
+                    )}
+
                 <DenunciarEvento slug={evento.slug} />
             </article>
 
@@ -676,6 +684,97 @@ function QuemVai({ slug, total }: { slug: string; total: number }) {
                 onFechar={() => setSelecionada(null)}
             />
         </Secao>
+    );
+}
+
+/**
+ * "Estava fechado?": quem chegou e encontrou o local fechado avisa a moderação, que confere e marca
+ * o dia como fechado no cadastro do local (quem confirmou presença vê o aviso de cancelado).
+ */
+function AvisarFechado({ slug }: { slug: string }) {
+    const token = useToken();
+    const navigate = useNavigate();
+    const avisar = useDenunciar();
+    const [aberto, setAberto] = useState(false);
+    const [descricao, setDescricao] = useState('');
+
+    const fechar = () => {
+        setAberto(false);
+        setDescricao('');
+    };
+
+    const enviar = () =>
+        avisar.mutate(
+            {
+                tipo: 'evento',
+                alvo: slug,
+                motivo: 'local_fechado',
+                descricao: descricao.trim() || null,
+            },
+            {
+                onSuccess: () => {
+                    vibrar(15);
+                    toast.success('Valeu pelo aviso!', {
+                        description:
+                            'Vamos conferir e acertar o horário do local.',
+                    });
+                    fechar();
+                },
+                onError: () =>
+                    toast.error('Não deu para enviar. Tente de novo.'),
+            },
+        );
+
+    return (
+        <div className="mt-8 flex justify-center">
+            <button
+                type="button"
+                onClick={() =>
+                    token === null
+                        ? void navigate(rotas.entrar(rotas.evento(slug)))
+                        : setAberto(true)
+                }
+                className="flex min-h-11 items-center gap-2 rounded-full bg-surface px-4 text-sm font-medium active:bg-surface-2"
+            >
+                <CircleSlash className="size-4 text-warm" /> Chegou e estava
+                fechado? Avise
+            </button>
+            <Painel aberto={aberto} onFechar={fechar} titulo="Estava fechado?">
+                <div className="space-y-5">
+                    <p className="text-sm text-muted">
+                        Seu aviso ajuda quem ainda vai sair de casa. A gente
+                        confere e acerta o horário do local.
+                    </p>
+                    <div className="space-y-1.5">
+                        <label
+                            htmlFor="aviso-fechado"
+                            className="text-sm font-semibold"
+                        >
+                            Conte mais (opcional)
+                        </label>
+                        <textarea
+                            id="aviso-fechado"
+                            rows={3}
+                            maxLength={1000}
+                            value={descricao}
+                            onChange={(event) =>
+                                setDescricao(event.target.value)
+                            }
+                            className="block w-full rounded-2xl border border-border bg-background px-4 py-3 text-base placeholder:text-muted/70 focus:border-primary focus:outline-none"
+                            placeholder="Ex.: cheguei às 20h e estava com as portas fechadas"
+                        />
+                    </div>
+                    <Botao
+                        tamanho="lg"
+                        className="w-full"
+                        carregando={avisar.isPending}
+                        onClick={enviar}
+                    >
+                        Avisar que estava fechado
+                    </Botao>
+                </div>
+            </Painel>
+        </div>
     );
 }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories\Eloquent;
 
+use App\Data\LocalExcecaoData;
 use App\Data\LocalFiltrosData;
 use App\Data\LocalHorarioData;
 use App\Enums\StatusEvento;
@@ -86,6 +87,23 @@ final class LocalRepository implements LocalRepositoryInterface
         $local->unsetRelation('horarios');
     }
 
+    public function replaceExcecoes(Local $local, array $excecoes, CarbonImmutable $desde): void
+    {
+        $local->excecoes()->where('data', '>=', $desde->toDateString())->delete();
+        $local->excecoes()->createMany(array_map(fn (LocalExcecaoData $excecao): array => [
+            'data' => $excecao->data,
+            'abre' => $excecao->fechado ? null : $excecao->abre,
+            'fecha' => $excecao->fechado ? null : $excecao->fecha,
+            'motivo' => $excecao->motivo,
+        ], $excecoes));
+        $local->unsetRelation('excecoes');
+    }
+
+    public function excecoesDesde(Local $local, CarbonImmutable $desde): Collection
+    {
+        return $local->excecoes()->where('data', '>=', $desde->toDateString())->get();
+    }
+
     public function slugExists(int $cidadeId, string $slug, ?int $ignorarId = null): bool
     {
         return Local::withTrashed()
@@ -117,6 +135,9 @@ final class LocalRepository implements LocalRepositoryInterface
         return Local::query()
             ->where(fn (Builder $query) => $query
                 ->whereHas('horarios')
+                ->orWhereHas('excecoes', fn (Builder $query) => $query
+                    ->whereNotNull('abre')
+                    ->where('data', '>=', $desde->subDay()->toDateString()))
                 ->orWhereHas('eventos', fn (Builder $query) => $query
                     ->where('tipo', TipoEvento::Funcionamento)
                     ->where('termina_em', '>', $desde)))

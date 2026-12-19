@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Repositories\Contracts;
 
+use App\Data\LocalExcecaoData;
 use App\Data\LocalFiltrosData;
 use App\Data\LocalHorarioData;
 use App\Models\Local;
+use App\Models\LocalExcecao;
 use App\Repositories\Eloquent\LocalRepository;
 use Carbon\CarbonImmutable;
 use Illuminate\Container\Attributes\Bind;
@@ -53,6 +55,20 @@ interface LocalRepositoryInterface
     public function delete(Local $local): void;
 
     /**
+     * Troca as exceções do local a partir de `desde` (as anteriores ficam como histórico).
+     *
+     * @param  list<LocalExcecaoData>  $excecoes
+     */
+    public function replaceExcecoes(Local $local, array $excecoes, CarbonImmutable $desde): void;
+
+    /**
+     * Exceções do local da data de `desde` em diante, por data.
+     *
+     * @return Collection<int, LocalExcecao>
+     */
+    public function excecoesDesde(Local $local, CarbonImmutable $desde): Collection;
+
+    /**
      * Troca todo o horário semanal do local pelos intervalos informados.
      *
      * @param  list<LocalHorarioData>  $horarios
@@ -69,8 +85,8 @@ interface LocalRepositoryInterface
     public function findByNameInCity(int $cidadeId, string $nome): ?Local;
 
     /**
-     * Locais com horário semanal ou com noites de funcionamento ainda por terminar (para apagar as
-     * de quem tirou o horário), com `horarios` carregado.
+     * Locais com horário semanal, com horário especial por vir ou com noites de funcionamento ainda
+     * por terminar (para apagar as de quem tirou o horário), com `horarios` carregado.
      *
      * @return Collection<int, Local>
      */

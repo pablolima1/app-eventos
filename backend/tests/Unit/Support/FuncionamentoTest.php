@@ -1,8 +1,13 @@
 <?php
 
+use App\Models\LocalExcecao;
 use App\Models\LocalHorario;
 use App\Support\Funcionamento;
 use Carbon\CarbonImmutable;
+use Tests\TestCase;
+
+// As exceções usam o cast de data do Eloquent, que precisa da aplicação.
+uses(TestCase::class);
 
 /**
  * 18/12/2026 é uma sexta-feira (dia_semana 5).
@@ -85,4 +90,31 @@ it('lista os intervalos de um período, incluindo o que já está acontecendo', 
 
     expect(array_map(fn (array $i): string => $i[0]->format('d H:i').' → '.$i[1]->format('d H:i'), $intervalos))
         ->toBe(['15 18:00 → 16 02:00', '22 18:00 → 23 02:00']);
+});
+
+describe('exceções', function () {
+    $sexta = [new LocalHorario(['dia_semana' => 5, 'abre' => '18:00', 'fecha' => '02:00'])];
+
+    it('fechado no dia tira o horário da semana', function () use ($sexta) {
+        $excecoes = [new LocalExcecao(['data' => '2026-12-18', 'abre' => null, 'fecha' => null])];
+
+        expect(Funcionamento::agora($sexta, CarbonImmutable::parse('2026-12-18 20:00'), 5, $excecoes))->toBeNull();
+    });
+
+    it('horário especial vale no lugar do horário da semana, inclusive em dia sem horário', function () use ($sexta) {
+        $excecoes = [
+            new LocalExcecao(['data' => '2026-12-18', 'abre' => '12:00', 'fecha' => '17:00']),
+            new LocalExcecao(['data' => '2026-12-21', 'abre' => '10:00', 'fecha' => '14:00']), // segunda
+        ];
+
+        $intervalos = Funcionamento::intervalosEntre(
+            $sexta,
+            CarbonImmutable::parse('2026-12-18 08:00'),
+            CarbonImmutable::parse('2026-12-26 00:00'),
+            $excecoes,
+        );
+
+        expect(array_map(fn (array $i): string => $i[0]->format('d H:i').'-'.$i[1]->format('d H:i'), $intervalos))
+            ->toBe(['18 12:00-18 17:00', '21 10:00-21 14:00', '25 18:00-26 02:00']);
+    });
 });

@@ -14,6 +14,7 @@ enum MotivoDenuncia: string
     case MenorDeIdade = 'menor_de_idade';
     case ConteudoImproprio = 'conteudo_improprio';
     case Spam = 'spam';
+    case LocalFechado = 'local_fechado';
     case Outro = 'outro';
 
     public function label(): string
@@ -24,6 +25,7 @@ enum MotivoDenuncia: string
             self::MenorDeIdade => 'Menor de idade',
             self::ConteudoImproprio => 'Conteúdo impróprio',
             self::Spam => 'Spam',
+            self::LocalFechado => 'Local estava fechado',
             self::Outro => 'Outro',
         };
     }

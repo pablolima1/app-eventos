@@ -44,6 +44,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonImmutable|null $deleted_at
  * @property-read Cidade $cidade
  * @property-read Collection<int, LocalHorario> $horarios
+ * @property-read Collection<int, LocalExcecao> $excecoes
  */
 #[Fillable([
     'cidade_id', 'nome', 'slug', 'descricao', 'cep', 'logradouro', 'numero', 'bairro', 'localizacao',
@@ -103,6 +104,16 @@ final class Local extends Model
     public function horarios(): HasMany
     {
         return $this->hasMany(LocalHorario::class)->orderBy('dia_semana')->orderBy('abre');
+    }
+
+    /**
+     * Exceções ao horário da semana (fechado ou horário especial num dia), por data.
+     *
+     * @return HasMany<LocalExcecao, $this>
+     */
+    public function excecoes(): HasMany
+    {
+        return $this->hasMany(LocalExcecao::class)->orderBy('data');
     }
 
     /**

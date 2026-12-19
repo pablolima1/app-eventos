@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Data\DenunciaFormData;
+use App\Enums\MotivoDenuncia;
 use App\Enums\TipoAlvoDenuncia;
+use App\Enums\TipoEvento;
 use App\Models\Denuncia;
 use App\Models\Evento;
 use App\Models\User;
@@ -38,6 +40,12 @@ final class DenunciaService
 
         if ($alvo instanceof User && $alvo->is($denunciante)) {
             throw ValidationException::withMessages(['alvo' => 'Você não pode denunciar a própria conta.']);
+        }
+
+        // "Estava fechado" é só para o horário de funcionamento de um local.
+        if ($dados->motivo === MotivoDenuncia::LocalFechado
+            && ! ($alvo instanceof Evento && $alvo->tipo === TipoEvento::Funcionamento)) {
+            throw ValidationException::withMessages(['motivo' => 'Escolha outro motivo.']);
         }
 
         $atributos = ['motivo' => $dados->motivo, 'descricao' => $dados->descricao];

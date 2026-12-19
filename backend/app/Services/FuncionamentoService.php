@@ -36,19 +36,22 @@ final class FuncionamentoService
     ) {}
 
     /**
-     * Deixa as noites do local iguais ao horário dele, de agora até DIAS_A_FRENTE dias:
-     * cria as que faltam, acerta as que mudaram e tira as que sobraram. Uma noite que sobrou e já
-     * tem presença: se um evento especial ocupou o horário, as presenças vão para ele; senão, a
-     * noite fica cancelada para quem confirmou ver o aviso.
+     * Deixa as noites do local iguais ao horário dele (semana + exceções), de agora até
+     * DIAS_A_FRENTE dias: cria as que faltam, acerta as que mudaram e tira as que sobraram. Uma
+     * noite cujo horário mudou (ex.: horário especial num feriado) é a que sobrou no mesmo dia da
+     * agenda: ela é ajustada e mantém as presenças. Uma noite que sobrou e já tem presença: se um evento
+     * especial ocupou o horário, as presenças vão para ele; senão, a noite fica cancelada para quem
+     * confirmou ver o aviso.
      */
     public function sincronizar(Local $local): void
     {
         $agora = CarbonImmutable::now();
         $ate = $agora->startOfDay()->addDays(self::DIAS_A_FRENTE + 1);
         $horarios = $local->deleted_at === null ? $local->horarios()->get() : [];
+        $excecoes = $this->localRepository->excecoesDesde($local, $agora->subDay());
         $especiais = $this->eventoRepository->especiaisPublicadosEntre($local, $agora, $ate);
         $esperados = array_values(array_filter(
-            Funcionamento::intervalosEntre($horarios, $agora, $ate),
+            Funcionamento::intervalosEntre($horarios, $agora, $ate, $excecoes),
             fn (array $intervalo): bool => $this->especialNoIntervalo($especiais, $intervalo[0], $intervalo[1]) === null,
         ));
 
@@ -59,22 +62,34 @@ final class FuncionamentoService
                 $existentes[$noite->inicia_em->getTimestamp()] = $noite;
             }
 
+            $semNoite = [];
+
             foreach ($esperados as [$abre, $fecha]) {
                 $noite = $existentes[$abre->getTimestamp()] ?? null;
-                unset($existentes[$abre->getTimestamp()]);
 
                 if ($noite === null) {
+                    $semNoite[] = [$abre, $fecha];
+
+                    continue;
+                }
+
+                unset($existentes[$abre->getTimestamp()]);
+                $this->acertarNoite($local, $noite, $abre, $fecha);
+            }
+
+            // Horário que mudou: aproveita a noite que sobrou no mesmo dia, com as presenças dela.
+            foreach ($semNoite as [$abre, $fecha]) {
+                $chave = $this->noiteDoMesmoDia($existentes, $abre);
+
+                if ($chave === null) {
                     $this->criarNoite($local, $abre, $fecha);
 
                     continue;
                 }
 
-                $this->eventoRepository->update($noite, [
-                    'titulo' => $local->nome,
-                    'cidade_id' => $local->cidade_id,
-                    'termina_em' => $fecha,
-                    'status' => StatusEvento::Publicado,
-                ]);
+                $noite = $existentes[$chave];
+                unset($existentes[$chave]);
+                $this->acertarNoite($local, $noite, $abre, $fecha);
             }
 
             foreach ($existentes as $noite) {
@@ -97,6 +112,36 @@ final class FuncionamentoService
         }
 
         return $locais->count();
+    }
+
+    private function acertarNoite(Local $local, Evento $noite, CarbonImmutable $abre, CarbonImmutable $fecha): void
+    {
+        $this->eventoRepository->update($noite, [
+            'titulo' => $local->nome,
+            'cidade_id' => $local->cidade_id,
+            'inicia_em' => $abre,
+            'termina_em' => $fecha,
+            'status' => StatusEvento::Publicado,
+        ]);
+    }
+
+    /**
+     * A primeira noite que começa no mesmo dia da agenda (antes da virada ainda é o dia anterior).
+     *
+     * @param  array<int, Evento>  $noites  por início
+     */
+    private function noiteDoMesmoDia(array $noites, CarbonImmutable $abre): ?int
+    {
+        $horaVirada = config()->integer('eventos.hora_virada_do_dia');
+        $dia = $abre->subHours($horaVirada)->toDateString();
+
+        foreach ($noites as $chave => $noite) {
+            if ($noite->inicia_em->subHours($horaVirada)->toDateString() === $dia) {
+                return $chave;
+            }
+        }
+
+        return null;
     }
 
     private function criarNoite(Local $local, CarbonImmutable $abre, CarbonImmutable $fecha): Evento

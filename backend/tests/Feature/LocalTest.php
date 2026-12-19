@@ -3,6 +3,7 @@
 use App\Models\Cidade;
 use App\Models\Evento;
 use App\Models\Local;
+use App\Models\LocalExcecao;
 use App\Models\LocalHorario;
 use App\Models\User;
 use App\Support\Coordenadas;
@@ -268,4 +269,55 @@ describe('horário de funcionamento', function () {
         'hora inválida' => [['dia_semana' => 5, 'abre' => '25:00', 'fecha' => '23:00'], 'horarios.0.abre'],
         'sem fechamento' => [['dia_semana' => 5, 'abre' => '18:00'], 'horarios.0.fecha'],
     ]);
+});
+
+describe('exceções ao horário', function () {
+    beforeEach(fn () => $this->travelTo('2027-01-15 10:00:00'));
+
+    it('grava fechado e horário especial e troca só as de hoje em diante', function () {
+        $local = Local::factory()->create();
+        LocalExcecao::factory()->for($local)->create(['data' => '2027-01-01']);
+        LocalExcecao::factory()->for($local)->create(['data' => '2027-01-20']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->put(route('locais.update', $local), dadosLocal($local->cidade, ['excecoes' => [
+                ['data' => '2027-01-25', 'fechado' => true, 'abre' => '10:00', 'fecha' => '12:00', 'motivo' => 'Feriado'],
+                ['data' => '2027-01-16', 'fechado' => false, 'abre' => '12:00', 'fecha' => '17:00', 'motivo' => null],
+            ]]))
+            ->assertRedirect();
+
+        expect($local->excecoes()->get()->map(fn (LocalExcecao $e): array => [$e->data->toDateString(), $e->abre, $e->motivo])->all())
+            ->toBe([['2027-01-01', null, 'Feriado'], ['2027-01-16', '12:00:00', null], ['2027-01-25', null, 'Feriado']]);
+    });
+
+    it('abre o formulário de edição só com as exceções de hoje em diante', function () {
+        $local = Local::factory()->create();
+        LocalExcecao::factory()->for($local)->create(['data' => '2027-01-10']);
+        LocalExcecao::factory()->for($local)->horarioEspecial('12:00:00', '17:00:00')->create(['data' => '2027-01-16', 'motivo' => null]);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('locais.edit', $local))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('local.excecoes', [['data' => '2027-01-16', 'fechado' => false, 'abre' => '12:00', 'fecha' => '17:00', 'motivo' => null]]));
+    });
+
+    it('rejeita exceção inválida', function (array $excecao, string $campo) {
+        $cidade = Cidade::factory()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('locais.store'), dadosLocal($cidade, ['excecoes' => [$excecao]]))
+            ->assertSessionHasErrors($campo);
+    })->with([
+        'data passada' => [['data' => '2027-01-14', 'fechado' => true], 'excecoes.0.data'],
+        'horário especial sem abertura' => [['data' => '2027-01-16', 'fechado' => false, 'fecha' => '17:00'], 'excecoes.0.abre'],
+    ]);
+
+    it('rejeita duas exceções no mesmo dia', function () {
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('locais.store'), dadosLocal(Cidade::factory()->create(), ['excecoes' => [
+                ['data' => '2027-01-16', 'fechado' => true],
+                ['data' => '2027-01-16', 'fechado' => true],
+            ]]))
+            ->assertSessionHasErrors('excecoes.0.data');
+    });
 });

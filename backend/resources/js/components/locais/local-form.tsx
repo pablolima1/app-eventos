@@ -25,6 +25,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { ImagemUpload } from '@/components/imagem-upload';
+import { ExcecoesField } from '@/components/locais/excecoes-field';
 import { HorariosField } from '@/components/locais/horarios-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
@@ -71,6 +72,7 @@ function initialData(
         parceiro: local?.parceiro ?? false,
         verificado: local?.verificado ?? false,
         horarios: local?.horarios ?? [],
+        excecoes: local?.excecoes ?? [],
         capa: null,
         remover_capa: false,
     };
@@ -96,6 +98,9 @@ export function LocalForm({ local, capa = null, cidadeOptions }: Props) {
     const erros: Partial<Record<string, string>> = form.errors;
     const erroHorarios = Object.entries(erros).find(([campo]) =>
         campo.startsWith('horarios'),
+    )?.[1];
+    const erroExcecoes = Object.entries(erros).find(([campo]) =>
+        campo.startsWith('excecoes'),
     )?.[1];
 
     const handleCoordenadasChange = (texto: string) => {
@@ -310,6 +315,27 @@ export function LocalForm({ local, capa = null, cidadeOptions }: Props) {
                             form.setData('horarios', horarios)
                         }
                         error={erroHorarios}
+                    />
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Exceções ao horário</CardTitle>
+                    <CardDescription>
+                        Feriado, evento fechado ou horário diferente num dia:
+                        vale no lugar do horário da semana. Quem já confirmou
+                        presença num dia que fechou vê o aviso de cancelado no
+                        app.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ExcecoesField
+                        value={form.data.excecoes}
+                        onChange={(excecoes) =>
+                            form.setData('excecoes', excecoes)
+                        }
+                        error={erroExcecoes}
                     />
                 </CardContent>
             </Card>

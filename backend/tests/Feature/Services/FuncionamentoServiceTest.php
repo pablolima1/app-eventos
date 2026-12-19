@@ -4,6 +4,7 @@ use App\Enums\StatusEvento;
 use App\Enums\TipoEvento;
 use App\Models\Evento;
 use App\Models\Local;
+use App\Models\LocalExcecao;
 use App\Models\LocalHorario;
 use App\Models\Presenca;
 use App\Models\User;
@@ -186,4 +187,42 @@ it('excluir o local tira as noites e não é barrado por elas', function () {
 
     expect($local->fresh()?->trashed())->toBeTrue()
         ->and(noitesDe($local, null))->toBe([]);
+});
+
+describe('exceções', function () {
+    it('fechado no dia tira a noite (ou cancela, se já tinha presença)', function () {
+        $local = comHorario([[5, '18:00', '02:00']]);
+        $this->servico->sincronizar($local);
+        Presenca::factory()->for(Evento::query()->where('inicia_em', '2027-01-15 18:00')->sole())->create();
+        LocalExcecao::factory()->for($local)->create(['data' => '2027-01-15']);
+        LocalExcecao::factory()->for($local)->create(['data' => '2027-01-22']);
+
+        $this->servico->sincronizar($local);
+
+        expect(noitesDe($local))->toBe(['2027-01-29 18:00 → 02:00'])
+            ->and(noitesDe($local, StatusEvento::Cancelado))->toBe(['2027-01-15 18:00 → 02:00']);
+    });
+
+    it('horário especial ajusta a noite do dia e mantém as presenças', function () {
+        $local = comHorario([[5, '18:00', '02:00']]);
+        $this->servico->sincronizar($local);
+        $noite = Evento::query()->where('inicia_em', '2027-01-22 18:00')->sole();
+        Presenca::factory()->for($noite)->create();
+        LocalExcecao::factory()->for($local)->horarioEspecial('12:00', '17:00')->create(['data' => '2027-01-22']);
+
+        $this->servico->sincronizar($local);
+
+        expect(noitesDe($local))->toBe(['2027-01-15 18:00 → 02:00', '2027-01-22 12:00 → 17:00', '2027-01-29 18:00 → 02:00'])
+            ->and($noite->fresh()?->inicia_em->format('Y-m-d H:i'))->toBe('2027-01-22 12:00')
+            ->and($noite->presencas()->count())->toBe(1);
+    });
+
+    it('horário especial abre o local num dia sem horário na semana', function () {
+        $local = Local::factory()->create();
+        LocalExcecao::factory()->for($local)->horarioEspecial('10:00', '15:00')->create(['data' => '2027-01-18']);
+
+        $this->servico->sincronizarTodos();
+
+        expect(noitesDe($local))->toBe(['2027-01-18 10:00 → 15:00']);
+    });
 });

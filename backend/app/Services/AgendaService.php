@@ -105,7 +105,7 @@ final class AgendaService
         $situacoes = [];
 
         foreach ($this->agendaRepository->locaisComHorario($centro, $raioKm) as $local) {
-            $funcionamento = Funcionamento::agora($local->horarios, $agora, $horaVirada);
+            $funcionamento = Funcionamento::agora($local->horarios, $agora, $horaVirada, $local->excecoes);
 
             if ($funcionamento !== null) {
                 $situacoes[] = [$local, $funcionamento];

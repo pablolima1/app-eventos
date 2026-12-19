@@ -12,6 +12,7 @@ use App\Repositories\Contracts\CidadeRepositoryInterface;
 use App\Repositories\Contracts\LocalRepositoryInterface;
 use App\Support\Imagem;
 use App\Support\Slug;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,7 @@ final class LocalService
                 'slug' => $this->slugUnico($dados->cidade_id, $dados->nome),
             ]);
             $this->localRepository->replaceHorarios($local, $dados->horarios);
+            $this->localRepository->replaceExcecoes($local, $dados->excecoes, CarbonImmutable::today());
             $this->funcionamentoService->sincronizar($local);
 
             return $local;
@@ -82,6 +84,7 @@ final class LocalService
         return $this->imagemService->aplicar($local->capa, $capa, $removerCapa, self::PASTA_CAPAS, fn (?Imagem $imagem): Local => DB::transaction(function () use ($local, $atributos, $imagem, $dados): Local {
             $local = $this->localRepository->update($local, [...$atributos, 'capa' => $imagem]);
             $this->localRepository->replaceHorarios($local, $dados->horarios);
+            $this->localRepository->replaceExcecoes($local, $dados->excecoes, CarbonImmutable::today());
             $this->funcionamentoService->sincronizar($local);
 
             return $local;

@@ -3,6 +3,7 @@
 use App\Enums\MotivoDenuncia;
 use App\Enums\StatusDenuncia;
 use App\Enums\StatusEvento;
+use App\Enums\TipoEvento;
 use App\Models\Denuncia;
 use App\Models\Evento;
 use App\Models\User;
@@ -85,4 +86,24 @@ it('valida tipo, motivo e exige descrição quando o motivo é "outro"', functio
 
 it('exige login', function () {
     $this->postJson(route('api.v1.denuncias.store'), [])->assertUnauthorized();
+});
+
+it('avisa que o local estava fechado no horário de funcionamento', function () {
+    denunciante();
+    $horario = Evento::factory()->create(['tipo' => TipoEvento::Funcionamento]);
+
+    $this->postJson(route('api.v1.denuncias.store'), [
+        'tipo' => 'evento', 'alvo' => $horario->slug, 'motivo' => 'local_fechado',
+    ])->assertAccepted();
+
+    expect(Denuncia::query()->sole()->motivo)->toBe(MotivoDenuncia::LocalFechado);
+});
+
+it('só aceita "estava fechado" para o horário de funcionamento de um local', function () {
+    denunciante();
+    $especial = Evento::factory()->create();
+
+    $this->postJson(route('api.v1.denuncias.store'), [
+        'tipo' => 'evento', 'alvo' => $especial->slug, 'motivo' => 'local_fechado',
+    ])->assertUnprocessable()->assertJsonValidationErrors('motivo');
 });

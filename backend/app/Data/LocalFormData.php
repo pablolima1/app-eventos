@@ -16,6 +16,7 @@ final class LocalFormData extends Data
 {
     /**
      * @param  list<LocalHorarioData>  $horarios  Horário semanal de funcionamento (vazio = sem horário fixo)
+     * @param  list<LocalExcecaoData>  $excecoes  Exceções de hoje em diante (fechado ou horário especial num dia)
      */
     public function __construct(
         public int $cidade_id,
@@ -33,10 +34,12 @@ final class LocalFormData extends Data
         public bool $verificado,
         #[DataCollectionOf(LocalHorarioData::class)]
         public array $horarios = [],
+        #[DataCollectionOf(LocalExcecaoData::class)]
+        public array $excecoes = [],
     ) {}
 
     /**
-     * Atributos para preencher o Model (o slug é definido pelo LocalService; os horários são gravados à parte).
+     * Atributos para preencher o Model (o slug é definido pelo LocalService; horários e exceções são gravados à parte).
      *
      * @return array<string, mixed>
      */

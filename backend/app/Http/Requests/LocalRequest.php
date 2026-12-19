@@ -67,6 +67,12 @@ final class LocalRequest extends FormRequest
             'horarios.*.dia_semana' => ['required', 'integer', 'between:0,6'],
             'horarios.*.abre' => ['required', 'date_format:H:i'],
             'horarios.*.fecha' => ['required', 'date_format:H:i'],
+            'excecoes' => ['array', 'max:60'],
+            'excecoes.*.data' => ['required', 'date_format:Y-m-d', 'after_or_equal:today', 'distinct'],
+            'excecoes.*.fechado' => ['required', 'boolean'],
+            'excecoes.*.abre' => ['nullable', 'required_if_declined:excecoes.*.fechado', 'date_format:H:i'],
+            'excecoes.*.fecha' => ['nullable', 'required_if_declined:excecoes.*.fechado', 'date_format:H:i'],
+            'excecoes.*.motivo' => ['nullable', 'string', 'max:80'],
         ];
     }
 
@@ -82,15 +88,19 @@ final class LocalRequest extends FormRequest
             'descricao' => 'descrição',
             'horarios.*.abre' => 'horário de abertura',
             'horarios.*.fecha' => 'horário de fechamento',
+            'excecoes.*.data' => 'data da exceção',
+            'excecoes.*.abre' => 'horário de abertura',
+            'excecoes.*.fecha' => 'horário de fechamento',
+            'excecoes.*.motivo' => 'motivo',
         ];
     }
 
     /**
-     * Formulário enviado como multipart (por causa da foto): sem horários, `horarios` nem chega.
+     * Formulário enviado como multipart (por causa da foto): sem horários ou exceções, a lista nem chega.
      */
     public function toData(): LocalFormData
     {
-        return LocalFormData::from(['horarios' => [], ...$this->validated()]);
+        return LocalFormData::from(['horarios' => [], 'excecoes' => [], ...$this->validated()]);
     }
 
     /**

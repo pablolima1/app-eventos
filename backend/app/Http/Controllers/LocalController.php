@@ -10,6 +10,7 @@ use App\Http\Requests\ListLocaisRequest;
 use App\Http\Requests\LocalRequest;
 use App\Models\Local;
 use App\Services\LocalService;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
@@ -62,7 +63,7 @@ final class LocalController extends Controller
     {
         Gate::authorize('update', $local);
 
-        $local->load(['cidade', 'horarios']);
+        $local->load(['cidade', 'horarios', 'excecoes' => fn (HasMany $query) => $query->where('data', '>=', today()->toDateString())]);
 
         return Inertia::render('locais/edit', [
             'local' => LocalData::fromModel($local),

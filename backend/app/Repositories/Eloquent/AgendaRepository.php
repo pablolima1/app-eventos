@@ -18,6 +18,7 @@ use App\Support\Coordenadas;
 use App\Support\JanelaAgenda;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Facades\DB;
 
@@ -86,11 +87,15 @@ final class AgendaRepository implements AgendaRepositoryInterface
 
     public function locaisComHorario(?Coordenadas $centro, int $raioKm): Collection
     {
+        $ontem = now()->subDay()->toDateString();
+
         return Local::query()
             ->select('locais.*')
             ->join('cidades', 'cidades.id', '=', 'locais.cidade_id')
             ->where('cidades.ativa', true)
-            ->whereHas('horarios')
+            ->where(fn (Builder $query) => $query
+                ->whereHas('horarios')
+                ->orWhereHas('excecoes', fn (Builder $query) => $query->whereNotNull('abre')->where('data', '>=', $ontem)))
             ->when($centro, function (Builder $query, Coordenadas $centro) use ($raioKm): void {
                 $ponto = sprintf('POINT(%F %F)', $centro->latitude, $centro->longitude);
                 $distancia = 'ST_Distance_Sphere(locais.localizacao, ST_GeomFromText(?, 4326))';
@@ -98,7 +103,7 @@ final class AgendaRepository implements AgendaRepositoryInterface
                 $query->selectRaw("{$distancia} as distancia_m", [$ponto])
                     ->whereRaw("{$distancia} <= ?", [$ponto, $raioKm * 1000]);
             })
-            ->with(['cidade', 'horarios'])
+            ->with(['cidade', 'horarios', 'excecoes' => fn (HasMany $query) => $query->where('data', '>=', $ontem)])
             ->orderBy('locais.nome')
             ->get();
     }

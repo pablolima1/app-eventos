@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { toast } from 'sonner';
 import DenunciaController from '@/actions/App/Http/Controllers/DenunciaController';
 import EventoController from '@/actions/App/Http/Controllers/EventoController';
+import LocalController from '@/actions/App/Http/Controllers/LocalController';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { FormField } from '@/components/form-field';
 import { PageHeader } from '@/components/page-header';
@@ -301,13 +302,22 @@ function CartaoAlvo({ alvo }: { alvo: Alvo | null }) {
                         <Instagram className="size-4" />@{alvo.instagram}
                     </a>
                 )}
-                {alvo.evento_id !== null && (
+                {alvo.horario_do_local && alvo.local_id !== null ? (
                     <Link
-                        href={EventoController.edit(alvo.evento_id)}
+                        href={LocalController.edit(alvo.local_id)}
                         className="block text-primary hover:underline"
                     >
-                        Abrir o evento no painel
+                        Abrir o local no painel (horário e exceções)
                     </Link>
+                ) : (
+                    alvo.evento_id !== null && (
+                        <Link
+                            href={EventoController.edit(alvo.evento_id)}
+                            className="block text-primary hover:underline"
+                        >
+                            Abrir o evento no painel
+                        </Link>
+                    )
                 )}
             </CardContent>
         </Card>
