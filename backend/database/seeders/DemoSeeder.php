@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Enums\TipoEvento;
 use App\Enums\Visibilidade;
 use App\Models\Atracao;
 use App\Models\Categoria;
@@ -12,6 +13,7 @@ use App\Models\LocalHorario;
 use App\Models\Presenca;
 use App\Models\User;
 use App\Repositories\Contracts\PresencaRepositoryInterface;
+use App\Services\FuncionamentoService;
 use App\Services\ImagemService;
 use App\Services\TermometroService;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
@@ -28,6 +30,7 @@ class DemoSeeder extends Seeder
         private readonly ImagemService $imagens,
         private readonly PresencaRepositoryInterface $presencas,
         private readonly TermometroService $termometro,
+        private readonly FuncionamentoService $funcionamento,
     ) {}
 
     public function run(): void
@@ -86,6 +89,24 @@ class DemoSeeder extends Seeder
             Evento::query()->where('cidade_id', $cidade->id)->where('inicia_em', '>=', now())->orderBy('inicia_em')->first()
                 ?->update(['destaque_ate' => now()->addDays(7)]);
         });
+
+        // Noites de funcionamento dos locais com horário, com gente confirmada nas dos próximos dias.
+        $this->funcionamento->sincronizarTodos();
+
+        Evento::query()
+            ->where('tipo', TipoEvento::Funcionamento)
+            ->where('inicia_em', '<', now()->addDays(3))
+            ->get()
+            ->each(function (Evento $noite) use ($usuarios): void {
+                $usuarios->random(fake()->numberBetween(0, 12))->each(
+                    fn (User $user) => Presenca::factory()->for($noite)->for($user)->create([
+                        'genero' => $user->genero,
+                        'idade' => (int) $user->data_nascimento?->age,
+                    ]),
+                );
+                $this->presencas->refreshTotals($noite);
+                $this->termometro->recalcular($noite);
+            });
     }
 
     /**

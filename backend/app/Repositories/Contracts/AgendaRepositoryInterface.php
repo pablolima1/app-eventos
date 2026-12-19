@@ -21,7 +21,8 @@ use Illuminate\Database\Eloquent\Collection;
 interface AgendaRepositoryInterface
 {
     /**
-     * Eventos publicados na janela de datas, em cidades ativas. Com `centro`, só os locais a até
+     * Eventos especiais publicados na janela de datas, em cidades ativas (as noites de funcionamento
+     * ficam em "Abertos agora"). Com `centro`, só os locais a até
      * `raioKm` dele, com a distância em `distancia_m`. Com `cidadeId`, os locais dessa cidade vêm antes
      * dos das vizinhas. Em cada grupo, destaques vigentes primeiro, depois por data.
      *
@@ -58,10 +59,11 @@ interface AgendaRepositoryInterface
     public function locaisComHorario(?Coordenadas $centro, int $raioKm): Collection;
 
     /**
-     * Primeiro evento publicado de cada local dentro da janela, indexado pelo id do local.
+     * Eventos publicados (especiais e noites de funcionamento) dos locais dentro da janela, por id
+     * do local, em ordem de início. Com `local.cidade` e `categorias`.
      *
      * @param  list<int>  $localIds
-     * @return array<int, Evento>
+     * @return array<int, list<Evento>>
      */
-    public function primeiroEventoPorLocal(array $localIds, JanelaAgenda $janela): array;
+    public function eventosDaNoitePorLocal(array $localIds, JanelaAgenda $janela): array;
 }

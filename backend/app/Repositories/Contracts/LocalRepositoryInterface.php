@@ -8,6 +8,7 @@ use App\Data\LocalFiltrosData;
 use App\Data\LocalHorarioData;
 use App\Models\Local;
 use App\Repositories\Eloquent\LocalRepository;
+use Carbon\CarbonImmutable;
 use Illuminate\Container\Attributes\Bind;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -33,6 +34,11 @@ interface LocalRepositoryInterface
     public function allWithCidade(): Collection;
 
     public function findOrFail(int $id): Local;
+
+    /**
+     * Inclui os locais excluídos (soft delete).
+     */
+    public function findWithTrashed(int $id): ?Local;
 
     /**
      * @param  array<string, mixed>  $attributes
@@ -61,4 +67,12 @@ interface LocalRepositoryInterface
      * Local da cidade com este nome (sem diferenciar maiúsculas), para ligar uma sugestão a um local já cadastrado.
      */
     public function findByNameInCity(int $cidadeId, string $nome): ?Local;
+
+    /**
+     * Locais com horário semanal ou com noites de funcionamento ainda por terminar (para apagar as
+     * de quem tirou o horário), com `horarios` carregado.
+     *
+     * @return Collection<int, Local>
+     */
+    public function allParaFuncionamento(CarbonImmutable $desde): Collection;
 }

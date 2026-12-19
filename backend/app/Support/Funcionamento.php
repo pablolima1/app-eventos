@@ -29,7 +29,7 @@ final readonly class Funcionamento
     {
         $diaDaNoite = $agora->subHours($horaVirada)->startOfDay();
         $fimDaNoite = $diaDaNoite->addDay()->addHours($horaVirada);
-        $intervalos = self::intervalos($horarios, $diaDaNoite);
+        $intervalos = self::intervalos($horarios, $diaDaNoite->subDay(), $diaDaNoite->addDay());
 
         foreach ($intervalos as [$abre, $fecha]) {
             if ($abre <= $agora && $agora < $fecha) {
@@ -45,19 +45,33 @@ final readonly class Funcionamento
     }
 
     /**
-     * Intervalos de ontem, hoje e amanhã (um horário de ontem pode passar da meia-noite e um de
-     * amanhã pode começar de madrugada, antes da virada), em ordem e já juntando os que se
-     * encostam (ex.: 11h às 15h e 15h às 23h viram 11h às 23h).
+     * Intervalos abertos que terminam depois de `de` e começam antes de `ate`: as "noites" que o
+     * app transforma em eventos de funcionamento.
+     *
+     * @param  iterable<LocalHorario>  $horarios
+     * @return list<array{CarbonImmutable, CarbonImmutable}> [abre, fecha], em ordem
+     */
+    public static function intervalosEntre(iterable $horarios, CarbonImmutable $de, CarbonImmutable $ate): array
+    {
+        return array_values(array_filter(
+            self::intervalos($horarios, $de->startOfDay()->subDay(), $ate->startOfDay()),
+            fn (array $intervalo): bool => $intervalo[1] > $de && $intervalo[0] < $ate,
+        ));
+    }
+
+    /**
+     * Intervalos dos dias de `primeiro` a `ultimo` (um horário do dia anterior pode passar da
+     * meia-noite e um do dia seguinte pode começar de madrugada, antes da virada), em ordem e já
+     * juntando os que se encostam (ex.: 11h às 15h e 15h às 23h viram 11h às 23h).
      *
      * @param  iterable<LocalHorario>  $horarios
      * @return list<array{CarbonImmutable, CarbonImmutable}>
      */
-    private static function intervalos(iterable $horarios, CarbonImmutable $diaDaNoite): array
+    private static function intervalos(iterable $horarios, CarbonImmutable $primeiro, CarbonImmutable $ultimo): array
     {
         $intervalos = [];
 
-        foreach ([-1, 0, 1] as $deslocamento) {
-            $dia = $diaDaNoite->addDays($deslocamento);
+        for ($dia = $primeiro->startOfDay(); $dia <= $ultimo; $dia = $dia->addDay()) {
 
             foreach ($horarios as $horario) {
                 if ($horario->dia_semana !== $dia->dayOfWeek) {

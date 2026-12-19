@@ -8,6 +8,7 @@ use App\Data\AgendaFiltrosData;
 use App\Data\LocalAbertoData;
 use App\Data\PerfilPublicoData;
 use App\Enums\PeriodoAgenda;
+use App\Enums\TipoEvento;
 use App\Models\Categoria;
 use App\Models\Cidade;
 use App\Models\Evento;
@@ -104,15 +105,40 @@ final class AgendaService
             $b[0]->nome,
         ]);
 
-        $eventos = $this->agendaRepository->primeiroEventoPorLocal(
+        $eventos = $this->agendaRepository->eventosDaNoitePorLocal(
             array_map(fn (array $situacao): int => $situacao[0]->id, $situacoes),
             JanelaAgenda::para(PeriodoAgenda::Hoje, $agora, $horaVirada),
         );
+        $abertos = [];
 
-        return array_map(
-            fn (array $situacao): LocalAbertoData => LocalAbertoData::fromLocal($situacao[0], $situacao[1], $eventos[$situacao[0]->id] ?? null),
-            $situacoes,
-        );
+        foreach ($situacoes as [$local, $funcionamento]) {
+            $noite = $this->noiteDoLocal($eventos[$local->id] ?? [], $funcionamento);
+
+            // Sem a noite gerada (o agendador ainda não rodou), o local fica de fora até a próxima geração.
+            if ($noite !== null) {
+                $abertos[] = LocalAbertoData::fromLocal($local, $funcionamento, $noite);
+            }
+        }
+
+        return $abertos;
+    }
+
+    /**
+     * A noite do horário atual: a de funcionamento que começa nele, senão o evento especial que
+     * ocupou o horário.
+     *
+     * @param  list<Evento>  $eventos
+     */
+    private function noiteDoLocal(array $eventos, Funcionamento $funcionamento): ?Evento
+    {
+        $duracaoPadrao = config()->integer('eventos.duracao_padrao_horas');
+        $cruza = fn (Evento $evento): bool => $evento->inicia_em < $funcionamento->fecha
+            && ($evento->termina_em ?? $evento->inicia_em->addHours($duracaoPadrao)) > $funcionamento->abre;
+
+        $funcionamentos = array_filter($eventos, fn (Evento $evento): bool => $evento->tipo === TipoEvento::Funcionamento && $cruza($evento));
+        $especiais = array_filter($eventos, fn (Evento $evento): bool => $evento->tipo === TipoEvento::Especial && $cruza($evento));
+
+        return array_values($funcionamentos)[0] ?? array_values($especiais)[0] ?? null;
     }
 
     /**

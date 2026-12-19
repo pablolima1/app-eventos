@@ -40,6 +40,7 @@ import {
     useQuemVai,
 } from '@/lib/consultas';
 import { acontecendoAgora, diaRelativo, hora, preco } from '@/lib/formatters';
+import { diaDaNoite, semana } from '@/lib/funcionamento';
 import { rotas } from '@/lib/rotas';
 import { useToken } from '@/lib/sessao';
 import { cn, vibrar } from '@/lib/utils';
@@ -143,6 +144,8 @@ function Detalhe({ detalhe }: { detalhe: App.Data.EventoDetalheData }) {
     const opacidadeBarra = useTransform(scrollY, [200, 320], [0, 1]);
 
     const cancelado = evento.status === 'cancelado';
+    // Noite de funcionamento de um bar ou restaurante (gerada pelo horário semanal do local).
+    const funcionamento = evento.tipo === 'funcionamento';
     const aoVivo =
         !cancelado && acontecendoAgora(evento.inicia_em, evento.termina_em);
     const encerrado =
@@ -227,9 +230,16 @@ function Detalhe({ detalhe }: { detalhe: App.Data.EventoDetalheData }) {
                             </span>
                         )}
                         {aoVivo && (
-                            <span className="inline-flex items-center gap-1.5 rounded-full bg-danger px-2.5 py-1 text-xs font-bold text-white uppercase">
+                            <span
+                                className={cn(
+                                    'inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold text-white uppercase',
+                                    funcionamento ? 'bg-success' : 'bg-danger',
+                                )}
+                            >
                                 <span className="size-1.5 animate-pulse rounded-full bg-white" />{' '}
-                                Acontecendo agora
+                                {funcionamento
+                                    ? 'Aberto agora'
+                                    : 'Acontecendo agora'}
                             </span>
                         )}
                         {evento.categorias.map((categoria) => (
@@ -249,7 +259,7 @@ function Detalhe({ detalhe }: { detalhe: App.Data.EventoDetalheData }) {
                 <ul className="space-y-4">
                     <Info
                         icone={CalendarDays}
-                        titulo={`${diaRelativo(evento.inicia_em)}, ${hora(evento.inicia_em)}${evento.termina_em ? ` às ${hora(evento.termina_em)}` : ''}`}
+                        titulo={`${diaRelativo(evento.inicia_em)}, ${funcionamento ? 'aberto das ' : ''}${hora(evento.inicia_em)}${evento.termina_em ? ` às ${hora(evento.termina_em)}` : ''}`}
                     >
                         {new Date(evento.inicia_em).toLocaleDateString(
                             'pt-BR',
@@ -355,6 +365,12 @@ function Detalhe({ detalhe }: { detalhe: App.Data.EventoDetalheData }) {
                 {detalhe.descricao && (
                     <Secao titulo="Sobre">
                         <Descricao texto={detalhe.descricao} />
+                    </Secao>
+                )}
+
+                {detalhe.horarios.length > 0 && (
+                    <Secao titulo="Horário de funcionamento">
+                        <HorarioDaSemana horarios={detalhe.horarios} />
                     </Secao>
                 )}
 
@@ -1076,6 +1092,34 @@ function Confete() {
                     />
                 );
             })}
+        </div>
+    );
+}
+
+function HorarioDaSemana({
+    horarios,
+}: {
+    horarios: App.Data.LocalHorarioData[];
+}) {
+    return (
+        <div className="rounded-3xl bg-surface p-4">
+            <ul className="space-y-1.5 text-sm">
+                {semana(horarios, diaDaNoite()).map((dia) => (
+                    <li
+                        key={dia.nome}
+                        className={cn(
+                            'flex justify-between gap-4',
+                            dia.hoje ? 'font-semibold' : 'text-muted',
+                        )}
+                    >
+                        <span>{dia.nome}</span>
+                        <span className="text-right">{dia.texto}</span>
+                    </li>
+                ))}
+            </ul>
+            <p className="mt-3 text-xs text-muted">
+                Horário informado pelo local. Pode mudar em feriados.
+            </p>
         </div>
     );
 }

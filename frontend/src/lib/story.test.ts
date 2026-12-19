@@ -9,6 +9,7 @@ function evento(
 ): App.Data.EventoResumoData {
     return {
         slug: 'baile-do-ze',
+        tipo: 'especial',
         titulo: 'Baile do Zé',
         inicia_em: '2027-01-16T21:00:00-03:00',
         termina_em: null,

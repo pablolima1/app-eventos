@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Policies;
 
 use App\Enums\PapelUsuario;
+use App\Enums\TipoEvento;
 use App\Models\Evento;
 use App\Models\User;
 
@@ -23,13 +24,16 @@ final class EventoPolicy
         return $user->papel->acessaPainel();
     }
 
+    /**
+     * Noites de funcionamento são geradas do horário do local: muda-se o horário, não a noite.
+     */
     public function update(User $user, Evento $evento): bool
     {
-        return $user->papel->acessaPainel();
+        return $user->papel->acessaPainel() && $evento->tipo === TipoEvento::Especial;
     }
 
     public function delete(User $user, Evento $evento): bool
     {
-        return $user->papel === PapelUsuario::Admin;
+        return $user->papel === PapelUsuario::Admin && $evento->tipo === TipoEvento::Especial;
     }
 }

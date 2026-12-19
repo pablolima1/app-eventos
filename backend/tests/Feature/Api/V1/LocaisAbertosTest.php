@@ -1,12 +1,17 @@
 <?php
 
+use App\Enums\Genero;
 use App\Enums\StatusEvento;
+use App\Enums\TipoEvento;
 use App\Models\Cidade;
 use App\Models\Evento;
 use App\Models\Local;
 use App\Models\LocalHorario;
+use App\Models\User;
+use App\Services\FuncionamentoService;
 use App\Support\Coordenadas;
 use Illuminate\Support\Carbon;
+use Laravel\Sanctum\Sanctum;
 
 beforeEach(function () {
     Carbon::setTestNow('2027-01-15 20:00:00'); // sexta-feira, 20h
@@ -19,6 +24,8 @@ beforeEach(function () {
 });
 
 /**
+ * Local com horário e as noites já geradas, como acontece ao salvar o local no painel.
+ *
  * @param  list<array{int, string, string}>  $horarios  [dia_semana, abre, fecha]
  */
 function localComHorario(Cidade $cidade, string $nome, array $horarios, ?Coordenadas $ponto = null): Local
@@ -32,10 +39,12 @@ function localComHorario(Cidade $cidade, string $nome, array $horarios, ?Coorden
         LocalHorario::factory()->for($local)->create(['dia_semana' => $dia, 'abre' => $abre, 'fecha' => $fecha]);
     }
 
+    app(FuncionamentoService::class)->sincronizar($local);
+
     return $local;
 }
 
-it('lista quem está aberto agora e quem abre mais tarde, sem os fechados e os sem horário', function () {
+it('lista quem está aberto agora e quem abre mais tarde, cada um com a noite dele', function () {
     localComHorario($this->cidade, 'Bar Aberto', [[5, '18:00', '02:00']]);
     localComHorario($this->cidade, 'Abre Tarde', [[5, '22:00', '04:00']]);
     localComHorario($this->cidade, 'Já Fechou', [[5, '11:00', '15:00']]);
@@ -45,22 +54,24 @@ it('lista quem está aberto agora e quem abre mais tarde, sem os fechados e os s
     $this->getJson(route('api.v1.locais.abertos', ['cidade' => 'pedro-leopoldo']))
         ->assertOk()
         ->assertJsonCount(2)
-        ->assertJsonPath('0.local.nome', 'Bar Aberto')
+        ->assertJsonPath('0.evento.titulo', 'Bar Aberto')
+        ->assertJsonPath('0.evento.tipo', 'funcionamento')
+        ->assertJsonPath('0.evento.inicia_em', '2027-01-15T18:00:00-03:00')
         ->assertJsonPath('0.aberto_agora', true)
         ->assertJsonPath('0.fecha_em', '2027-01-16T02:00:00-03:00')
-        ->assertJsonPath('0.horarios', [['dia_semana' => 5, 'abre' => '18:00', 'fecha' => '02:00']])
-        ->assertJsonPath('1.local.nome', 'Abre Tarde')
+        ->assertJsonPath('1.evento.titulo', 'Abre Tarde')
         ->assertJsonPath('1.aberto_agora', false)
         ->assertJsonPath('1.abre_em', '2027-01-15T22:00:00-03:00');
 });
 
 it('continua aberto de madrugada na noite que passa da meia-noite', function () {
-    Carbon::setTestNow('2027-01-16 01:30:00'); // sábado, 1h30
     localComHorario($this->cidade, 'Bar Aberto', [[5, '18:00', '02:00']]);
+    Carbon::setTestNow('2027-01-16 01:30:00'); // sábado, 1h30
 
     $this->getJson(route('api.v1.locais.abertos', ['cidade' => 'pedro-leopoldo']))
         ->assertJsonCount(1)
-        ->assertJsonPath('0.aberto_agora', true);
+        ->assertJsonPath('0.aberto_agora', true)
+        ->assertJsonPath('0.evento.inicia_em', '2027-01-15T18:00:00-03:00');
 });
 
 it('mostra os da cidade antes das vizinhas e, em cada uma, os abertos primeiro', function () {
@@ -71,29 +82,27 @@ it('mostra os da cidade antes das vizinhas e, em cada uma, os abertos primeiro',
     localComHorario($this->cidade, 'Zé Aberto', [[5, '18:00', '23:00']]);
 
     $nomes = collect($this->getJson(route('api.v1.locais.abertos', ['cidade' => 'pedro-leopoldo']))->json())
-        ->pluck('local.nome')
+        ->pluck('evento.local.nome')
         ->all();
 
     expect($nomes)->toBe(['Zé Aberto', 'Abre às 20h30', 'Abre às 21h', 'Aaa Vizinho']);
 });
 
-it('traz o evento de hoje do local', function () {
+it('aponta para o evento especial quando ele ocupa a noite do bar', function () {
     $local = localComHorario($this->cidade, 'Bar do Show', [[5, '18:00', '02:00']]);
     Evento::factory()->for($local)->create([
         'cidade_id' => $this->cidade->id,
         'titulo' => 'Samba na Sexta',
         'inicia_em' => '2027-01-15 21:00:00',
-        'status' => StatusEvento::Publicado,
+        'termina_em' => '2027-01-16 01:00:00',
     ]);
-    Evento::factory()->for($local)->create([
-        'cidade_id' => $this->cidade->id,
-        'inicia_em' => '2027-01-22 21:00:00',
-        'status' => StatusEvento::Publicado,
-    ]);
+    app(FuncionamentoService::class)->sincronizar($local);
 
     $this->getJson(route('api.v1.locais.abertos', ['cidade' => 'pedro-leopoldo']))
-        ->assertJsonPath('0.evento_hoje.titulo', 'Samba na Sexta')
-        ->assertJsonPath('0.evento_hoje.inicia_em', '2027-01-15T21:00:00-03:00');
+        ->assertJsonCount(1)
+        ->assertJsonPath('0.aberto_agora', true)
+        ->assertJsonPath('0.evento.titulo', 'Samba na Sexta')
+        ->assertJsonPath('0.evento.tipo', 'especial');
 });
 
 it('perto de mim filtra pelo raio e informa a distância', function () {
@@ -102,10 +111,50 @@ it('perto de mim filtra pelo raio e informa a distância', function () {
 
     $this->getJson(route('api.v1.locais.abertos', ['latitude' => -19.6181, 'longitude' => -44.0431, 'raio_km' => 10]))
         ->assertJsonCount(1)
-        ->assertJsonPath('0.local.nome', 'Perto')
+        ->assertJsonPath('0.evento.titulo', 'Perto')
         ->assertJsonPath('0.distancia_m', 0);
 });
 
 it('responde 404 para cidade inexistente ou inativa', function () {
     $this->getJson(route('api.v1.locais.abertos', ['cidade' => 'nao-existe']))->assertNotFound();
+});
+
+describe('noite como evento', function () {
+    it('a noite não entra na lista de eventos da agenda', function () {
+        localComHorario($this->cidade, 'Bar Aberto', [[5, '18:00', '02:00']]);
+
+        $this->getJson(route('api.v1.eventos.index', ['cidade' => 'pedro-leopoldo', 'periodo' => 'hoje']))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    });
+
+    it('abre a página da noite com a descrição e o horário da semana do local', function () {
+        $local = localComHorario($this->cidade, 'Bar Aberto', [[5, '18:00', '02:00'], [6, '18:00', '03:00']]);
+        $local->update(['descricao' => 'Chope gelado e petiscos.']);
+        $noite = Evento::query()->where('tipo', TipoEvento::Funcionamento)->orderBy('inicia_em')->firstOrFail();
+
+        $this->getJson(route('api.v1.eventos.show', $noite->slug))
+            ->assertOk()
+            ->assertJsonPath('evento.tipo', 'funcionamento')
+            ->assertJsonPath('evento.titulo', 'Bar Aberto')
+            ->assertJsonPath('descricao', 'Chope gelado e petiscos.')
+            ->assertJsonPath('horarios', [
+                ['dia_semana' => 5, 'abre' => '18:00', 'fecha' => '02:00'],
+                ['dia_semana' => 6, 'abre' => '18:00', 'fecha' => '03:00'],
+            ]);
+    });
+
+    it('aceita presença na noite, como num evento', function () {
+        localComHorario($this->cidade, 'Bar Aberto', [[5, '18:00', '02:00']]);
+        $noite = Evento::query()->where('tipo', TipoEvento::Funcionamento)->orderBy('inicia_em')->firstOrFail();
+        $user = User::factory()->create(['data_nascimento' => '2000-05-20', 'genero' => Genero::Mulher]);
+        Sanctum::actingAs($user);
+
+        $this->putJson(route('api.v1.eventos.presenca.update', $noite->slug), ['status' => 'vou'])
+            ->assertOk()
+            ->assertJsonPath('total_vou', 1);
+
+        expect($noite->fresh()?->total_vou)->toBe(1)
+            ->and($noite->fresh()?->status)->toBe(StatusEvento::Publicado);
+    });
 });

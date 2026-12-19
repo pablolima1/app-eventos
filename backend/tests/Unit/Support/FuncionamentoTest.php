@@ -76,3 +76,13 @@ it('aberto 24 horas quando abre e fecha no mesmo horário', function () {
     expect($situacao?->aberto)->toBeTrue()
         ->and($situacao?->fecha->format('Y-m-d H:i'))->toBe('2026-12-19 00:00');
 });
+
+it('lista os intervalos de um período, incluindo o que já está acontecendo', function () {
+    $horarios = [new LocalHorario(['dia_semana' => 5, 'abre' => '18:00', 'fecha' => '02:00'])];
+    $de = CarbonImmutable::parse('2027-01-16 01:00', 'America/Sao_Paulo'); // sábado, 1h
+
+    $intervalos = Funcionamento::intervalosEntre($horarios, $de, $de->addDays(8));
+
+    expect(array_map(fn (array $i): string => $i[0]->format('d H:i').' → '.$i[1]->format('d H:i'), $intervalos))
+        ->toBe(['15 18:00 → 16 02:00', '22 18:00 → 23 02:00']);
+});

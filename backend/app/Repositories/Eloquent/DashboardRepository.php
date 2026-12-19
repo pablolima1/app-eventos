@@ -7,6 +7,7 @@ namespace App\Repositories\Eloquent;
 use App\Enums\PapelUsuario;
 use App\Enums\StatusDenuncia;
 use App\Enums\StatusEvento;
+use App\Enums\TipoEvento;
 use App\Models\Cidade;
 use App\Models\Denuncia;
 use App\Models\Evento;
@@ -22,6 +23,7 @@ final class DashboardRepository implements DashboardRepositoryInterface
     public function countPublishedEventsBetween(CarbonImmutable $de, CarbonImmutable $ate): int
     {
         return Evento::query()
+            ->where('tipo', TipoEvento::Especial)
             ->where('status', StatusEvento::Publicado)
             ->whereBetween('inicia_em', [$de, $ate])
             ->count();
@@ -82,6 +84,7 @@ final class DashboardRepository implements DashboardRepositoryInterface
     public function activeCitiesWithUpcomingCounts(CarbonImmutable $agora): Collection
     {
         $publicadosAte = fn (CarbonImmutable $ate) => fn (Builder $query) => $query
+            ->where('tipo', TipoEvento::Especial)
             ->where('status', StatusEvento::Publicado)
             ->whereBetween('inicia_em', [$agora, $ate]);
 

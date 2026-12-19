@@ -28,6 +28,7 @@ final class LocalService
         private readonly LocalRepositoryInterface $localRepository,
         private readonly CidadeRepositoryInterface $cidadeRepository,
         private readonly ImagemService $imagemService,
+        private readonly FuncionamentoService $funcionamentoService,
     ) {}
 
     /**
@@ -59,6 +60,7 @@ final class LocalService
                 'slug' => $this->slugUnico($dados->cidade_id, $dados->nome),
             ]);
             $this->localRepository->replaceHorarios($local, $dados->horarios);
+            $this->funcionamentoService->sincronizar($local);
 
             return $local;
         }));
@@ -80,12 +82,15 @@ final class LocalService
         return $this->imagemService->aplicar($local->capa, $capa, $removerCapa, self::PASTA_CAPAS, fn (?Imagem $imagem): Local => DB::transaction(function () use ($local, $atributos, $imagem, $dados): Local {
             $local = $this->localRepository->update($local, [...$atributos, 'capa' => $imagem]);
             $this->localRepository->replaceHorarios($local, $dados->horarios);
+            $this->funcionamentoService->sincronizar($local);
 
             return $local;
         }));
     }
 
     /**
+     * As noites de funcionamento saem junto (ou ficam canceladas, se alguém já confirmou presença).
+     *
      * @throws ValidationException quando o local tem eventos publicados ainda por acontecer
      */
     public function excluir(Local $local): void
@@ -96,7 +101,10 @@ final class LocalService
             ]);
         }
 
-        $this->localRepository->delete($local);
+        DB::transaction(function () use ($local): void {
+            $this->localRepository->delete($local);
+            $this->funcionamentoService->sincronizar($local);
+        });
     }
 
     private function slugUnico(int $cidadeId, string $nome, ?int $ignorarId = null): string

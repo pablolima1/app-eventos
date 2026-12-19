@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('cidade_id')->constrained('cidades')->restrictOnDelete()->comment('Cópia da cidade do local');
             $table->foreignId('local_id')->constrained('locais')->restrictOnDelete();
+            $table->string('tipo', 20)->default('especial')->comment('especial (cadastrado) ou funcionamento (gerado do horário do local)');
             $table->string('titulo');
             $table->string('slug')->unique();
             $table->text('descricao')->nullable();
@@ -37,6 +38,7 @@ return new class extends Migration
 
             $table->index(['cidade_id', 'status', 'inicia_em']);
             $table->index(['local_id', 'inicia_em']);
+            $table->index(['tipo', 'status', 'inicia_em']);
         });
     }
 

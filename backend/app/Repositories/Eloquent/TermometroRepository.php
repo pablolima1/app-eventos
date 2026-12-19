@@ -17,7 +17,7 @@ final class TermometroRepository implements TermometroRepositoryInterface
 {
     public function historicoDoLocal(Evento $evento, float $pesoTalvez, int $limite, CarbonImmutable $desde): HistoricoPresencas
     {
-        $ultimos = $this->passados($desde)
+        $ultimos = $this->passados($desde, $evento)
             ->where('local_id', $evento->local_id)
             ->whereKeyNot($evento->id)
             ->select(['total_vou', 'total_talvez', 'total_visualizacoes'])
@@ -29,7 +29,7 @@ final class TermometroRepository implements TermometroRepositoryInterface
 
     public function historicoDaCidade(Evento $evento, float $pesoTalvez, CarbonImmutable $desde): HistoricoPresencas
     {
-        return $this->somar($this->passados($desde)->where('cidade_id', $evento->cidade_id)->toBase(), $pesoTalvez);
+        return $this->somar($this->passados($desde, $evento)->where('cidade_id', $evento->cidade_id)->toBase(), $pesoTalvez);
     }
 
     public function idsEmAndamentoAte(CarbonImmutable $ate): array
@@ -53,11 +53,15 @@ final class TermometroRepository implements TermometroRepositoryInterface
     }
 
     /**
+     * Eventos passados do mesmo tipo: uma noite comum de bar não serve de régua para um show, e
+     * vice-versa.
+     *
      * @return Builder<Evento>
      */
-    private function passados(CarbonImmutable $desde): Builder
+    private function passados(CarbonImmutable $desde, Evento $evento): Builder
     {
         return Evento::query()
+            ->where('tipo', $evento->tipo)
             ->where('status', StatusEvento::Publicado)
             ->where('inicia_em', '<', now())
             ->where('inicia_em', '>=', $desde);

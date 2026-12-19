@@ -8,6 +8,7 @@ use App\Casts\ImagemCast;
 use App\Enums\FonteEvento;
 use App\Enums\PrecoTipo;
 use App\Enums\StatusEvento;
+use App\Enums\TipoEvento;
 use App\Support\Imagem;
 use Carbon\CarbonImmutable;
 use Database\Factories\EventoFactory;
@@ -23,6 +24,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property int $id
  * @property int $cidade_id
  * @property int $local_id
+ * @property TipoEvento $tipo
  * @property string $titulo
  * @property string $slug
  * @property string|null $descricao
@@ -50,7 +52,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property-read Local $local
  */
 #[Fillable([
-    'cidade_id', 'local_id', 'titulo', 'slug', 'descricao', 'inicia_em', 'termina_em', 'preco_tipo', 'preco_min',
+    'cidade_id', 'local_id', 'tipo', 'titulo', 'slug', 'descricao', 'inicia_em', 'termina_em', 'preco_tipo', 'preco_min',
     'preco_max', 'link_ingresso', 'capa', 'status', 'destaque_ate', 'fonte', 'fonte_url', 'criado_por',
     'publicado_em',
 ])]
@@ -69,6 +71,7 @@ final class Evento extends Model
     protected $attributes = [
         'preco_tipo' => 'nao_informado',
         'status' => 'rascunho',
+        'tipo' => 'especial',
         'fonte' => 'manual',
         'total_vou' => 0,
         'total_talvez' => 0,
@@ -88,6 +91,7 @@ final class Evento extends Model
             'preco_min' => 'integer',
             'preco_max' => 'integer',
             'status' => StatusEvento::class,
+            'tipo' => TipoEvento::class,
             'destaque_ate' => 'datetime',
             'fonte' => FonteEvento::class,
             'total_vou' => 'integer',

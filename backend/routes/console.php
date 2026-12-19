@@ -19,6 +19,9 @@ Schedule::command('queue:work --stop-when-empty --tries=3 --max-time=50')
     ->withoutOverlapping(5)
     ->description('Processa a fila (jobs, e-mails em fila)');
 
+// Noites de funcionamento dos bares e restaurantes: renova os próximos 14 dias antes do termômetro.
+Schedule::command('eventos:funcionamento')->dailyAt('04:00')->withoutOverlapping();
+
 // Termômetro: de hora em hora para os eventos das próximas 24 horas e uma vez por dia para todos
 // (as visualizações mudam a nota sem passar pela confirmação de presença).
 Schedule::command('eventos:termometro')->hourly()->withoutOverlapping();

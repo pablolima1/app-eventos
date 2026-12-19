@@ -7,10 +7,15 @@ namespace App\Repositories\Eloquent;
 use App\Data\EventoFiltrosData;
 use App\Enums\EventoPeriodo;
 use App\Enums\StatusEvento;
+use App\Enums\TipoEvento;
 use App\Models\Evento;
+use App\Models\Local;
+use App\Models\Presenca;
 use App\Repositories\Contracts\EventoRepositoryInterface;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Implementação Eloquent do repositório de eventos: queries e persistência, sem regra de negócio.
@@ -23,6 +28,7 @@ final class EventoRepository implements EventoRepositoryInterface
 
         return Evento::query()
             ->with(['local' => fn ($query) => $query->withTrashed(), 'cidade'])
+            ->where('tipo', TipoEvento::Especial)
             ->when($filtros->busca, fn (Builder $query, string $busca) => $query->where('titulo', 'like', "%{$busca}%"))
             ->when($filtros->cidade_id, fn (Builder $query, int $cidadeId) => $query->where('cidade_id', $cidadeId))
             ->when($filtros->status, fn (Builder $query, StatusEvento $status) => $query->where('status', $status))
@@ -76,5 +82,46 @@ final class EventoRepository implements EventoRepositoryInterface
         }
 
         $evento->atracoes()->sync($comOrdem);
+    }
+
+    public function funcionamentosDesde(Local $local, CarbonImmutable $desde): Collection
+    {
+        return Evento::query()
+            ->where('local_id', $local->id)
+            ->where('tipo', TipoEvento::Funcionamento)
+            ->where('termina_em', '>', $desde)
+            ->withCount('presencas')
+            ->orderBy('inicia_em')
+            ->get();
+    }
+
+    public function especiaisPublicadosEntre(Local $local, CarbonImmutable $de, CarbonImmutable $ate): Collection
+    {
+        return Evento::query()
+            ->where('local_id', $local->id)
+            ->where('tipo', TipoEvento::Especial)
+            ->where('status', StatusEvento::Publicado)
+            ->where('inicia_em', '<', $ate)
+            ->whereRaw('COALESCE(termina_em, DATE_ADD(inicia_em, INTERVAL ? HOUR)) > ?', [config()->integer('eventos.duracao_padrao_horas'), $de])
+            ->orderBy('inicia_em')
+            ->get();
+    }
+
+    public function moverPresencas(Evento $de, Evento $para): void
+    {
+        // O MySQL não deixa o UPDATE ler a própria tabela num subselect: os ids vêm antes.
+        $jaNoDestino = Presenca::query()->where('evento_id', $para->id)->pluck('user_id')->all();
+
+        Presenca::query()
+            ->where('evento_id', $de->id)
+            ->whereNotIn('user_id', $jaNoDestino)
+            ->update(['evento_id' => $para->id]);
+
+        Presenca::query()->where('evento_id', $de->id)->delete();
+    }
+
+    public function forceDelete(Evento $evento): void
+    {
+        $evento->forceDelete();
     }
 }

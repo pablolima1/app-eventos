@@ -7,6 +7,7 @@ namespace App\Repositories\Eloquent;
 use App\Data\AgendaFiltrosData;
 use App\Enums\PrecoTipo;
 use App\Enums\StatusEvento;
+use App\Enums\TipoEvento;
 use App\Models\Evento;
 use App\Models\Local;
 use App\Repositories\Contracts\AgendaRepositoryInterface;
@@ -36,6 +37,7 @@ final class AgendaRepository implements AgendaRepositoryInterface
             ->whereNull('locais.deleted_at')
             ->where('cidades.ativa', true)
             ->where('eventos.status', StatusEvento::Publicado)
+            ->where('eventos.tipo', TipoEvento::Especial)
             ->when($janela->fim, fn (Builder $query, $fim) => $query->where('eventos.inicia_em', '<', $fim))
             ->whereRaw(
                 'COALESCE(eventos.termina_em, DATE_ADD(eventos.inicia_em, INTERVAL ? HOUR)) >= ?',
@@ -79,7 +81,7 @@ final class AgendaRepository implements AgendaRepositoryInterface
             ->get();
     }
 
-    public function primeiroEventoPorLocal(array $localIds, JanelaAgenda $janela): array
+    public function eventosDaNoitePorLocal(array $localIds, JanelaAgenda $janela): array
     {
         if ($localIds === []) {
             return [];
@@ -91,6 +93,7 @@ final class AgendaRepository implements AgendaRepositoryInterface
             ->where('status', StatusEvento::Publicado)
             ->when($janela->fim, fn (Builder $query, $fim) => $query->where('inicia_em', '<', $fim))
             ->whereRaw('COALESCE(termina_em, DATE_ADD(inicia_em, INTERVAL ? HOUR)) >= ?', [$duracaoPadrao, $janela->inicio])
+            ->with(['local.cidade', 'categorias'])
             ->orderBy('inicia_em')
             ->orderBy('id')
             ->get();
@@ -98,7 +101,7 @@ final class AgendaRepository implements AgendaRepositoryInterface
         $porLocal = [];
 
         foreach ($eventos as $evento) {
-            $porLocal[$evento->local_id] ??= $evento;
+            $porLocal[$evento->local_id][] = $evento;
         }
 
         return $porLocal;
@@ -110,7 +113,7 @@ final class AgendaRepository implements AgendaRepositoryInterface
             ->where('slug', $slug)
             ->whereIn('status', [StatusEvento::Publicado, StatusEvento::Cancelado])
             ->whereHas('local')
-            ->with(['local.cidade', 'categorias', 'atracoes'])
+            ->with(['local.cidade', 'local.horarios', 'categorias', 'atracoes'])
             ->first();
     }
 

@@ -38,6 +38,7 @@ final class EventoService
         private readonly CategoriaRepositoryInterface $categoriaRepository,
         private readonly AtracaoRepositoryInterface $atracaoRepository,
         private readonly ImagemService $imagemService,
+        private readonly FuncionamentoService $funcionamentoService,
     ) {}
 
     /**
@@ -86,10 +87,11 @@ final class EventoService
     public function criar(EventoFormData $dados, User $criador, ?UploadedFile $capa = null, ?Imagem $capaCopiada = null): Evento
     {
         return $this->imagemService->aplicar($capaCopiada, $capa, false, self::PASTA_CAPAS, fn (?Imagem $imagem): Evento => DB::transaction(function () use ($dados, $criador, $imagem): Evento {
+            $local = $this->localRepository->findOrFail($dados->local_id);
             $evento = $this->eventoRepository->create([
                 ...$dados->toModelAttributes(),
                 'capa' => $imagem,
-                'cidade_id' => $this->localRepository->findOrFail($dados->local_id)->cidade_id,
+                'cidade_id' => $local->cidade_id,
                 'slug' => $this->slugUnico($dados),
                 'publicado_em' => $dados->status === StatusEvento::Publicado ? now() : null,
                 'criado_por' => $criador->id,
@@ -97,6 +99,7 @@ final class EventoService
 
             $this->eventoRepository->syncCategorias($evento, $dados->categoria_ids);
             $this->eventoRepository->syncAtracoes($evento, $dados->atracao_ids);
+            $this->funcionamentoService->sincronizar($local);
 
             return $evento;
         }));
@@ -109,16 +112,25 @@ final class EventoService
     {
         return $this->imagemService->aplicar($evento->capa, $capa, $removerCapa, self::PASTA_CAPAS, fn (?Imagem $imagem): Evento => DB::transaction(function () use ($evento, $dados, $imagem): Evento {
             $publicadoAgora = $dados->status === StatusEvento::Publicado && $evento->publicado_em === null;
+            $localAnterior = $evento->local_id;
+            $local = $this->localRepository->findOrFail($dados->local_id);
 
             $this->eventoRepository->update($evento, [
                 ...$dados->toModelAttributes(),
                 'capa' => $imagem,
-                'cidade_id' => $this->localRepository->findOrFail($dados->local_id)->cidade_id,
+                'cidade_id' => $local->cidade_id,
                 ...($publicadoAgora ? ['publicado_em' => now()] : []),
             ]);
 
             $this->eventoRepository->syncCategorias($evento, $dados->categoria_ids);
             $this->eventoRepository->syncAtracoes($evento, $dados->atracao_ids);
+            $this->funcionamentoService->sincronizar($local);
+
+            $anterior = $localAnterior !== $local->id ? $this->localRepository->findWithTrashed($localAnterior) : null;
+
+            if ($anterior !== null) {
+                $this->funcionamentoService->sincronizar($anterior);
+            }
 
             return $evento;
         }));
@@ -152,9 +164,19 @@ final class EventoService
         ), $criador, capaCopiada: $original->capa !== null ? $this->imagemService->copiar($original->capa, self::PASTA_CAPAS) : null);
     }
 
+    /**
+     * Sem o evento, a noite de funcionamento do local volta para aquele horário.
+     */
     public function excluir(Evento $evento): void
     {
-        $this->eventoRepository->delete($evento);
+        DB::transaction(function () use ($evento): void {
+            $this->eventoRepository->delete($evento);
+            $local = $this->localRepository->findWithTrashed($evento->local_id);
+
+            if ($local !== null) {
+                $this->funcionamentoService->sincronizar($local);
+            }
+        });
     }
 
     /**

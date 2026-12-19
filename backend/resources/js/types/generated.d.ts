@@ -178,6 +178,7 @@ atracoes: App.Data.AtracaoResumoData[],
 total_visualizacoes: number,
 perfil_publico: App.Data.PerfilPublicoData,
 minha_presenca: App.Data.MinhaPresencaData | null,
+horarios: App.Data.LocalHorarioData[],
 };
 export type EventoFiltrosData = {
 busca: string | null,
@@ -201,13 +202,9 @@ fonte_url: string | null,
 categoria_ids: number[],
 atracao_ids: number[],
 };
-export type EventoHojeData = {
-slug: string,
-titulo: string,
-inicia_em: string,
-};
 export type EventoResumoData = {
 slug: string,
+tipo: App.Enums.TipoEvento,
 titulo: string,
 inicia_em: string,
 termina_em: string | null,
@@ -238,12 +235,10 @@ altura: number,
 cor: string,
 };
 export type LocalAbertoData = {
-local: App.Data.LocalResumoData,
+evento: App.Data.EventoResumoData,
 aberto_agora: boolean,
 abre_em: string,
 fecha_em: string,
-horarios: App.Data.LocalHorarioData[],
-evento_hoje: App.Data.EventoHojeData | null,
 distancia_m: number | null,
 };
 export type LocalData = {
@@ -468,6 +463,7 @@ export type TipoAcaoModeracao = 'advertencia' | 'suspensao' | 'banimento' | 'rem
 export type TipoAlvoDenuncia = 'user' | 'evento';
 export type TipoAtracao = 'banda' | 'dj' | 'artista' | 'outro';
 export type TipoDocumentoLegal = 'termos_uso' | 'privacidade';
+export type TipoEvento = 'especial' | 'funcionamento';
 export type Uf = 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';
 export type UsuarioOrdenacao = 'name' | 'created_at';
 export type Visibilidade = 'anonima' | 'todos' | 'quem_sigo' | 'mutuos';

@@ -7,8 +7,10 @@ namespace App\Repositories\Eloquent;
 use App\Data\LocalFiltrosData;
 use App\Data\LocalHorarioData;
 use App\Enums\StatusEvento;
+use App\Enums\TipoEvento;
 use App\Models\Local;
 use App\Repositories\Contracts\LocalRepositoryInterface;
+use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -51,6 +53,11 @@ final class LocalRepository implements LocalRepositoryInterface
         return Local::query()->findOrFail($id);
     }
 
+    public function findWithTrashed(int $id): ?Local
+    {
+        return Local::withTrashed()->find($id);
+    }
+
     public function create(array $attributes): Local
     {
         return Local::query()->create($attributes);
@@ -91,6 +98,7 @@ final class LocalRepository implements LocalRepositoryInterface
     public function hasUpcomingEvents(Local $local): bool
     {
         return $local->eventos()
+            ->where('tipo', TipoEvento::Especial)
             ->where('status', StatusEvento::Publicado)
             ->where('inicia_em', '>=', now())
             ->exists();
@@ -102,5 +110,18 @@ final class LocalRepository implements LocalRepositoryInterface
             ->where('cidade_id', $cidadeId)
             ->whereRaw('LOWER(nome) = ?', [mb_strtolower(trim($nome))])
             ->first();
+    }
+
+    public function allParaFuncionamento(CarbonImmutable $desde): Collection
+    {
+        return Local::query()
+            ->where(fn (Builder $query) => $query
+                ->whereHas('horarios')
+                ->orWhereHas('eventos', fn (Builder $query) => $query
+                    ->where('tipo', TipoEvento::Funcionamento)
+                    ->where('termina_em', '>', $desde)))
+            ->with('horarios')
+            ->orderBy('id')
+            ->get();
     }
 }

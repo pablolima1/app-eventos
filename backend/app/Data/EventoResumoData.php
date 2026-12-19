@@ -6,6 +6,7 @@ namespace App\Data;
 
 use App\Enums\PrecoTipo;
 use App\Enums\StatusEvento;
+use App\Enums\TipoEvento;
 use App\Models\Categoria;
 use App\Models\Evento;
 use Spatie\LaravelData\Data;
@@ -21,6 +22,7 @@ final class EventoResumoData extends Data
      */
     public function __construct(
         public string $slug,
+        public TipoEvento $tipo,
         public string $titulo,
         public string $inicia_em,
         public ?string $termina_em,
@@ -46,6 +48,7 @@ final class EventoResumoData extends Data
 
         return new self(
             slug: $evento->slug,
+            tipo: $evento->tipo,
             titulo: $evento->titulo,
             inicia_em: $evento->inicia_em->toIso8601String(),
             termina_em: $evento->termina_em?->toIso8601String(),
