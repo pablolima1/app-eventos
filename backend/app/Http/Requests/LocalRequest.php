@@ -11,7 +11,6 @@ use App\Support\Instagram;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\File;
 
 /**
@@ -61,7 +60,8 @@ final class LocalRequest extends FormRequest
             'telefone' => ['nullable', 'string', new Telefone],
             'parceiro' => ['boolean'],
             'verificado' => ['boolean'],
-            'capa' => ['nullable', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(15 * 1024)->dimensions(Rule::dimensions()->minWidth(600))],
+            // Sem largura mínima por enquanto (temporário, pedido em 2026-12-19): muitos locais só têm fotos pequenas.
+            'capa' => ['nullable', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(15 * 1024)],
             'remover_capa' => ['boolean'],
             'horarios' => ['array', 'max:28'],
             'horarios.*.dia_semana' => ['required', 'integer', 'between:0,6'],

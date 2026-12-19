@@ -358,6 +358,7 @@ export function LocalForm({ local, capa = null, cidadeOptions }: Props) {
                             form.setData('remover_capa', removida)
                         }
                         error={form.errors.capa}
+                        larguraMinima={null}
                     />
                 </CardContent>
             </Card>

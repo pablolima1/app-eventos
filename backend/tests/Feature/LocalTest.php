@@ -7,6 +7,8 @@ use App\Models\LocalExcecao;
 use App\Models\LocalHorario;
 use App\Models\User;
 use App\Support\Coordenadas;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -320,4 +322,16 @@ describe('exceções ao horário', function () {
             ]]))
             ->assertSessionHasErrors('excecoes.0.data');
     });
+});
+
+it('aceita foto do local com menos de 600 px de largura', function () {
+    Storage::fake('public');
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->post(route('locais.store'), dadosLocal(Cidade::factory()->create(), ['capa' => UploadedFile::fake()->image('a.jpg', 400, 300)]))
+        ->assertRedirect(route('locais.index'));
+
+    expect(Local::query()->sole()->capa)
+        ->largura->toBe(400)
+        ->larguras->toBe([400]);
 });
