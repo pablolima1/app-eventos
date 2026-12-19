@@ -19,6 +19,7 @@ import {
     EventoCard,
     EventoCardDestaque,
     EventoCardEsqueleto,
+    EventoCardLocal,
 } from '@/components/evento-card';
 import { LocaisAbertos } from '@/components/locais-abertos';
 import { Painel } from '@/components/painel';
@@ -31,7 +32,7 @@ import {
     useLocaisAbertos,
     usePerfil,
 } from '@/lib/consultas';
-import { diaRelativo } from '@/lib/formatters';
+import { diaDaAgenda } from '@/lib/formatters';
 import { useCidadeEscolhida } from '@/lib/preferencias';
 import { rotas } from '@/lib/rotas';
 import type { FiltrosAgenda } from '@/lib/tipos';
@@ -76,6 +77,7 @@ export default function AgendaPage() {
     const [periodo, setPeriodo] = useState<App.Enums.PeriodoAgenda>('hoje');
     const [categoria, setCategoria] = useState<string | null>(null);
     const [gratuito, setGratuito] = useState(false);
+    const [comAtracao, setComAtracao] = useState(false);
     const [escolhaCidade, setEscolhaCidade] = useCidadeEscolhida();
     const [posicao, setPosicao] = useState<Posicao | null>(null);
     const [localizando, setLocalizando] = useState(false);
@@ -105,12 +107,17 @@ export default function AgendaPage() {
         longitude: pertoDeMim ? posicao.longitude : null,
         categoria,
         gratuito,
+        com_atracao: comAtracao,
     };
 
     const temRegiao = pertoDeMim || slugCidade !== null;
     const agenda = useAgenda(filtros, temRegiao);
-    // Bares e restaurantes abertos só em "Hoje" e sem filtro de evento (categoria ou grátis).
-    const mostrarAbertos = periodo === 'hoje' && !categoria && !gratuito;
+    // "Abertos agora" só em "Hoje" e sem filtro de evento. Nos outros períodos, os horários de
+    // funcionamento dos locais vêm na própria lista, dia a dia.
+    const filtrandoEventos = Boolean(categoria) || gratuito || comAtracao;
+    const mostrarAbertos = periodo === 'hoje' && !filtrandoEventos;
+    // Lista com locais abertos junto: aí o selo "Com atração" separa os eventos especiais.
+    const misturaLocais = periodo !== 'hoje' && !filtrandoEventos;
     const abertos = useLocaisAbertos(
         {
             cidade: filtros.cidade,
@@ -244,6 +251,12 @@ export default function AgendaPage() {
 
                 <div className="sem-barra flex gap-2 overflow-x-auto px-4 py-3">
                     <Chip
+                        ativo={comAtracao}
+                        onClick={() => setComAtracao(!comAtracao)}
+                    >
+                        Com atração
+                    </Chip>
+                    <Chip
                         ativo={gratuito}
                         onClick={() => setGratuito(!gratuito)}
                     >
@@ -321,7 +334,7 @@ export default function AgendaPage() {
                                 : 'Nenhum evento encontrado'
                         }
                         texto={
-                            categoria || gratuito
+                            filtrandoEventos
                                 ? 'Tente tirar algum filtro.'
                                 : 'Os eventos aparecem aqui assim que forem publicados.'
                         }
@@ -342,6 +355,7 @@ export default function AgendaPage() {
                             <GrupoDeEventos
                                 eventos={daCidade}
                                 periodo={periodo}
+                                misturaLocais={misturaLocais}
                                 prioridade
                             />
                         ) : (
@@ -362,6 +376,7 @@ export default function AgendaPage() {
                                 <GrupoDeEventos
                                     eventos={vizinhos}
                                     periodo={periodo}
+                                    misturaLocais={misturaLocais}
                                     prioridade={daCidade.length === 0}
                                 />
                             </>
@@ -432,14 +447,20 @@ export default function AgendaPage() {
     );
 }
 
-/** Destaques no topo e os demais agrupados por dia (exceto em "hoje"). */
+/**
+ * Destaques no topo e os demais agrupados por dia (exceto em "hoje"). Fora de "hoje", a lista
+ * mistura os eventos com atração (card com flyer e selo) e os locais abertos (linha compacta),
+ * na ordem da API: em cada dia, os com atração primeiro.
+ */
 function GrupoDeEventos({
     eventos,
     periodo,
+    misturaLocais,
     prioridade,
 }: {
     eventos: App.Data.EventoResumoData[];
     periodo: App.Enums.PeriodoAgenda;
+    misturaLocais: boolean;
     prioridade: boolean;
 }) {
     const destaques = eventos.filter((evento) => evento.em_destaque);
@@ -457,6 +478,7 @@ function GrupoDeEventos({
                         <EventoCardDestaque
                             key={evento.slug}
                             evento={evento}
+                            comAtracao={misturaLocais}
                             prioridade={prioridade && i === 0}
                         />
                     ))}
@@ -465,9 +487,11 @@ function GrupoDeEventos({
 
             <ul>
                 {demais.map((evento, i) => {
-                    const dia = diaRelativo(evento.inicia_em);
+                    const dia = diaDaAgenda(evento.inicia_em);
                     const novoDia = periodo !== 'hoje' && dia !== ultimoDia;
                     ultimoDia = dia;
+                    const comPrioridade =
+                        prioridade && destaques.length === 0 && i < 3;
 
                     return (
                         <Fragment key={evento.slug}>
@@ -477,14 +501,18 @@ function GrupoDeEventos({
                                 </li>
                             )}
                             <li>
-                                <EventoCard
-                                    evento={evento}
-                                    prioridade={
-                                        prioridade &&
-                                        destaques.length === 0 &&
-                                        i < 3
-                                    }
-                                />
+                                {evento.tipo === 'funcionamento' ? (
+                                    <EventoCardLocal
+                                        evento={evento}
+                                        prioridade={comPrioridade}
+                                    />
+                                ) : (
+                                    <EventoCard
+                                        evento={evento}
+                                        comAtracao={misturaLocais}
+                                        prioridade={comPrioridade}
+                                    />
+                                )}
                             </li>
                         </Fragment>
                     );

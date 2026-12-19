@@ -11,6 +11,7 @@ use Spatie\LaravelData\Data;
  * Filtros da agenda no app (query string de GET /api/v1/eventos).
  *
  * Região: `latitude`/`longitude` (perto de mim, com `raio_km`) ou `cidade` (slug; usa o raio da cidade).
+ * `com_atracao`: só os eventos especiais, sem os horários de funcionamento dos locais.
  */
 final class AgendaFiltrosData extends Data
 {
@@ -24,5 +25,6 @@ final class AgendaFiltrosData extends Data
         public ?int $raio_km = null,
         public ?string $categoria = null,
         public bool $gratuito = false,
+        public bool $com_atracao = false,
     ) {}
 }

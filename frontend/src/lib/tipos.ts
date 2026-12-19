@@ -16,6 +16,7 @@ export type FiltrosAgenda = {
     longitude: number | null;
     categoria: string | null;
     gratuito: boolean;
+    com_atracao: boolean;
 };
 
 /** Região da agenda: a cidade escolhida (com o raio dela) ou a posição da pessoa. */

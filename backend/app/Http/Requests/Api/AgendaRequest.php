@@ -33,6 +33,7 @@ final class AgendaRequest extends FormRequest
             'raio_km' => ['nullable', 'integer', 'between:1,100'],
             'categoria' => ['nullable', 'string', 'max:255'],
             'gratuito' => ['nullable', 'boolean'],
+            'com_atracao' => ['nullable', 'boolean'],
             'page' => ['nullable', 'integer', 'min:1'],
         ];
     }
@@ -47,6 +48,7 @@ final class AgendaRequest extends FormRequest
             raio_km: $this->filled('raio_km') ? $this->integer('raio_km') : null,
             categoria: $this->filled('categoria') ? $this->string('categoria')->toString() : null,
             gratuito: $this->boolean('gratuito'),
+            com_atracao: $this->boolean('com_atracao'),
         );
     }
 }

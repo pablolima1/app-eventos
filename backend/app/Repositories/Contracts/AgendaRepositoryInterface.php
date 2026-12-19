@@ -21,10 +21,12 @@ use Illuminate\Database\Eloquent\Collection;
 interface AgendaRepositoryInterface
 {
     /**
-     * Eventos especiais publicados na janela de datas, em cidades ativas (as noites de funcionamento
-     * ficam em "Abertos agora"). Com `centro`, só os locais a até
-     * `raioKm` dele, com a distância em `distancia_m`. Com `cidadeId`, os locais dessa cidade vêm antes
-     * dos das vizinhas. Em cada grupo, destaques vigentes primeiro, depois por data.
+     * Eventos publicados na janela de datas, em cidades ativas: os especiais e os horários de
+     * funcionamento dos locais (fora de "hoje", que tem a faixa "Abertos agora", e sem `com_atracao`).
+     * Com `centro`, só os locais a até `raioKm` dele, com a distância em `distancia_m`. Com
+     * `cidadeId`, os locais dessa cidade vêm antes dos das vizinhas. Em cada grupo, destaques
+     * vigentes primeiro, depois por dia; no dia, os especiais por hora e depois os horários de
+     * funcionamento pelos mais confirmados.
      *
      * @return LengthAwarePaginator<int, Evento>
      */

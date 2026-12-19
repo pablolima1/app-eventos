@@ -66,6 +66,23 @@ export function diaRelativo(iso: string, agora: Date = new Date()): string {
     return `${capitalizar((weekday ?? '').replace('.', ''))}, ${day} ${(month ?? '').replace('.', '')}`;
 }
 
+/**
+ * Dia da agenda do evento, como a API agrupa: antes da virada (5h) ainda conta o dia anterior, então
+ * quem abre à 0h30 de sábado aparece na sexta.
+ */
+export function diaDaAgenda(
+    iso: string,
+    agora: Date = new Date(),
+    horaVirada = 5,
+): string {
+    const recuo = horaVirada * 3_600_000;
+
+    return diaRelativo(
+        new Date(Date.parse(iso) - recuo).toISOString(),
+        new Date(agora.getTime() - recuo),
+    );
+}
+
 /** "Hoje · 21h". */
 export function quando(iso: string, agora: Date = new Date()): string {
     return `${diaRelativo(iso, agora)} · ${hora(iso)}`;

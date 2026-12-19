@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
     acontecendoAgora,
     calendario,
+    diaDaAgenda,
     diaRelativo,
     distancia,
     faixaTermometro,
@@ -33,6 +34,19 @@ describe('datas', () => {
     it('não confunde o dia por causa do fuso UTC', () => {
         // 23h em Brasília já é o dia seguinte em UTC.
         expect(diaRelativo('2027-01-13T23:30:00-03:00', agora)).toBe('Hoje');
+    });
+
+    it('agrupa pelo dia da agenda, com a madrugada no dia anterior', () => {
+        expect(diaDaAgenda('2027-01-16T00:30:00-03:00', agora)).toBe(
+            'Sexta-feira',
+        );
+        expect(diaDaAgenda('2027-01-16T11:00:00-03:00', agora)).toBe('Sábado');
+        expect(
+            diaDaAgenda(
+                '2027-01-14T01:00:00-03:00',
+                new Date('2027-01-14T02:00:00-03:00'),
+            ),
+        ).toBe('Hoje');
     });
 
     it('monta o calendário do card', () => {

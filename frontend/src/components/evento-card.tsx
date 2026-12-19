@@ -1,6 +1,6 @@
-import { MapPin } from 'lucide-react';
+import { MapPin, Store } from 'lucide-react';
 import { Link } from 'react-router';
-import { CapaEvento } from '@/components/imagem';
+import { CapaEvento, Imagem } from '@/components/imagem';
 import { SeloTermometro } from '@/components/termometro';
 import {
     acontecendoAgora,
@@ -13,13 +13,31 @@ import {
 import { rotas } from '@/lib/rotas';
 import { cn } from '@/lib/utils';
 
-type Props = { evento: App.Data.EventoResumoData; prioridade?: boolean };
+type Props = {
+    evento: App.Data.EventoResumoData;
+    prioridade?: boolean;
+    /** Mostra o selo "Com atração": nas listas em que os locais abertos aparecem junto. */
+    comAtracao?: boolean;
+};
 
 function SeloAoVivo() {
     return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-danger px-2 py-0.5 text-[11px] font-bold tracking-wide text-white uppercase">
             <span className="size-1.5 animate-pulse rounded-full bg-white" />
             Agora
+        </span>
+    );
+}
+
+function SeloComAtracao({ className }: { className?: string }) {
+    return (
+        <span
+            className={cn(
+                'shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold tracking-wide uppercase',
+                className,
+            )}
+        >
+            Com atração
         </span>
     );
 }
@@ -45,7 +63,7 @@ function SeloCidade({
 }
 
 /** Card grande para eventos em destaque: a capa ocupa a tela, com as informações por cima. */
-export function EventoCardDestaque({ evento, prioridade }: Props) {
+export function EventoCardDestaque({ evento, prioridade, comAtracao }: Props) {
     const aoVivo = acontecendoAgora(evento.inicia_em, evento.termina_em);
     const valor = preco(evento);
 
@@ -67,6 +85,9 @@ export function EventoCardDestaque({ evento, prioridade }: Props) {
                 <span className="rounded-full bg-black/50 px-2.5 py-1 text-[11px] font-semibold tracking-wide text-white uppercase backdrop-blur-md">
                     Em destaque
                 </span>
+                {comAtracao && (
+                    <SeloComAtracao className="bg-primary px-2.5 py-1 text-white" />
+                )}
                 {aoVivo && <SeloAoVivo />}
             </div>
             <SeloCidade
@@ -107,7 +128,7 @@ export function EventoCardDestaque({ evento, prioridade }: Props) {
 }
 
 /** Card da lista: o flyer em retrato à esquerda, para aparecer inteiro e legível. */
-export function EventoCard({ evento, prioridade }: Props) {
+export function EventoCard({ evento, prioridade, comAtracao }: Props) {
     const aoVivo = acontecendoAgora(evento.inicia_em, evento.termina_em);
     const cancelado = evento.status === 'cancelado';
     const valor = preco(evento);
@@ -137,14 +158,19 @@ export function EventoCard({ evento, prioridade }: Props) {
             </div>
             <div className="flex min-w-0 flex-1 flex-col py-0.5">
                 <div className="flex items-center justify-between gap-2">
-                    <p
-                        className={cn(
-                            'text-xs font-semibold tracking-wide uppercase',
-                            cancelado ? 'text-danger' : 'text-primary',
+                    <div className="flex min-w-0 items-center gap-2">
+                        <p
+                            className={cn(
+                                'text-xs font-semibold tracking-wide uppercase',
+                                cancelado ? 'text-danger' : 'text-primary',
+                            )}
+                        >
+                            {cancelado ? 'Cancelado' : hora(evento.inicia_em)}
+                        </p>
+                        {comAtracao && !cancelado && (
+                            <SeloComAtracao className="bg-primary/15 px-1.5 py-px text-[10px] text-primary" />
                         )}
-                    >
-                        {cancelado ? 'Cancelado' : hora(evento.inicia_em)}
-                    </p>
+                    </div>
                     <SeloCidade
                         cidade={evento.local.cidade}
                         className="bg-surface-2 text-muted"
@@ -176,6 +202,75 @@ export function EventoCard({ evento, prioridade }: Props) {
                             )}
                         >
                             {valor}
+                        </span>
+                    )}
+                </div>
+            </div>
+        </Link>
+    );
+}
+
+/**
+ * Linha compacta de um local aberto (horário de funcionamento) na lista de dias: sem flyer, porque
+ * cada dia tem vários. Abre a página do horário, com presença, quem vai e público.
+ */
+export function EventoCardLocal({ evento, prioridade }: Props) {
+    const aoVivo = acontecendoAgora(evento.inicia_em, evento.termina_em);
+    const horario = evento.termina_em
+        ? `${hora(evento.inicia_em)} às ${hora(evento.termina_em)}`
+        : `A partir das ${hora(evento.inicia_em)}`;
+    const onde = [
+        evento.local.bairro,
+        evento.distancia_m !== null && distancia(evento.distancia_m),
+    ]
+        .filter(Boolean)
+        .join(' · ');
+
+    return (
+        <Link
+            to={rotas.evento(evento.slug)}
+            viewTransition
+            className="flex items-center gap-3 rounded-2xl p-2 transition-colors duration-150 active:bg-surface"
+        >
+            {evento.capa ? (
+                <Imagem
+                    imagem={evento.capa}
+                    alt=""
+                    sizes="56px"
+                    prioridade={prioridade}
+                    className="size-14 shrink-0 rounded-xl"
+                />
+            ) : (
+                <div className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-muted">
+                    <Store className="size-6" />
+                </div>
+            )}
+            <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                    <p className="flex min-w-0 items-center gap-2 text-xs font-semibold">
+                        {aoVivo ? (
+                            <SeloAoVivo />
+                        ) : (
+                            <span className="tracking-wide text-success uppercase">
+                                Aberto
+                            </span>
+                        )}
+                        <span className="truncate text-muted">{horario}</span>
+                    </p>
+                    <SeloCidade
+                        cidade={evento.local.cidade}
+                        className="bg-surface-2 text-muted"
+                    />
+                </div>
+                <h3 className="mt-0.5 truncate font-semibold">
+                    {evento.local.nome}
+                </h3>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                    {onde && <span className="truncate">{onde}</span>}
+                    <SeloTermometro nota={evento.termometro} />
+                    {evento.total_vou > 0 && (
+                        <span className="font-medium text-foreground">
+                            {pessoas(evento.total_vou, 'vai')}
                         </span>
                     )}
                 </div>

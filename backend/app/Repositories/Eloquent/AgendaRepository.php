@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories\Eloquent;
 
 use App\Data\AgendaFiltrosData;
+use App\Enums\PeriodoAgenda;
 use App\Enums\PrecoTipo;
 use App\Enums\StatusEvento;
 use App\Enums\TipoEvento;
@@ -29,6 +30,10 @@ final class AgendaRepository implements AgendaRepositoryInterface
         int $perPage,
     ): LengthAwarePaginator {
         $duracaoPadrao = config()->integer('eventos.duracao_padrao_horas');
+        $horaVirada = config()->integer('eventos.hora_virada_do_dia');
+        // Em "hoje", os locais abertos ficam na faixa "Abertos agora"; nos outros períodos, entram na lista.
+        $soComAtracao = $filtros->com_atracao || $filtros->periodo === PeriodoAgenda::Hoje;
+        $funcionamento = TipoEvento::Funcionamento->value;
 
         return Evento::query()
             ->select('eventos.*')
@@ -37,7 +42,7 @@ final class AgendaRepository implements AgendaRepositoryInterface
             ->whereNull('locais.deleted_at')
             ->where('cidades.ativa', true)
             ->where('eventos.status', StatusEvento::Publicado)
-            ->where('eventos.tipo', TipoEvento::Especial)
+            ->when($soComAtracao, fn (Builder $query) => $query->where('eventos.tipo', TipoEvento::Especial))
             ->when($janela->fim, fn (Builder $query, $fim) => $query->where('eventos.inicia_em', '<', $fim))
             ->whereRaw(
                 'COALESCE(eventos.termina_em, DATE_ADD(eventos.inicia_em, INTERVAL ? HOUR)) >= ?',
@@ -56,6 +61,11 @@ final class AgendaRepository implements AgendaRepositoryInterface
             ->with(['local.cidade', 'categorias'])
             ->when($cidadeId, fn (Builder $query, int $id) => $query->orderByRaw('locais.cidade_id = ? DESC', [$id]))
             ->orderByRaw('(eventos.destaque_ate IS NOT NULL AND eventos.destaque_ate >= ?) DESC', [now()])
+            // Por dia da agenda (antes da virada ainda é o dia anterior); em cada dia, os eventos com
+            // atração primeiro, por hora, e depois os locais abertos, pelos mais confirmados.
+            ->orderByRaw('DATE(DATE_SUB(eventos.inicia_em, INTERVAL ? HOUR))', [$horaVirada])
+            ->orderByRaw('eventos.tipo = ?', [$funcionamento])
+            ->orderByRaw('CASE WHEN eventos.tipo = ? THEN eventos.total_vou ELSE 0 END DESC', [$funcionamento])
             ->orderBy('eventos.inicia_em')
             ->orderBy('eventos.id')
             ->paginate($perPage)

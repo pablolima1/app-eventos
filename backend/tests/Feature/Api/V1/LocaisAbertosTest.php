@@ -120,10 +120,45 @@ it('responde 404 para cidade inexistente ou inativa', function () {
 });
 
 describe('noite como evento', function () {
-    it('a noite não entra na lista de eventos da agenda', function () {
+    it('em "hoje" o horário de funcionamento fica só em "Abertos agora", fora da lista de eventos', function () {
         localComHorario($this->cidade, 'Bar Aberto', [[5, '18:00', '02:00']]);
 
         $this->getJson(route('api.v1.eventos.index', ['cidade' => 'pedro-leopoldo', 'periodo' => 'hoje']))
+            ->assertOk()
+            ->assertJsonCount(0, 'data');
+    });
+
+    it('no fim de semana entram os locais abertos, de dia ou de noite, para confirmar presença', function () {
+        localComHorario($this->cidade, 'Bar do Dia', [[6, '11:00', '17:00']]);
+
+        $this->getJson(route('api.v1.eventos.index', ['cidade' => 'pedro-leopoldo', 'periodo' => 'fim_de_semana']))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.titulo', 'Bar do Dia')
+            ->assertJsonPath('data.0.tipo', 'funcionamento')
+            ->assertJsonPath('data.0.inicia_em', '2027-01-16T11:00:00-03:00');
+    });
+
+    it('em cada dia mostra os eventos com atração primeiro e depois os locais abertos pelos mais confirmados', function () {
+        localComHorario($this->cidade, 'Vazio', [[6, '11:00', '17:00']]);
+        $cheio = localComHorario($this->cidade, 'Cheio', [[6, '18:00', '23:00']]);
+        localComHorario($this->cidade, 'Domingo', [[0, '10:00', '16:00']]);
+        Evento::query()->where('local_id', $cheio->id)->update(['total_vou' => 8]);
+        Evento::factory()->for(Local::factory()->for($this->cidade)->create(['localizacao' => new Coordenadas(-19.6181, -44.0431)]))->create([
+            'cidade_id' => $this->cidade->id,
+            'titulo' => 'Show',
+            'inicia_em' => '2027-01-16 22:00',
+        ]);
+
+        $this->getJson(route('api.v1.eventos.index', ['cidade' => 'pedro-leopoldo', 'periodo' => 'fim_de_semana']))
+            ->assertOk()
+            ->assertJsonPath('data.*.titulo', ['Show', 'Cheio', 'Vazio', 'Domingo']);
+    });
+
+    it('com "com atração" mostra só os eventos especiais', function () {
+        localComHorario($this->cidade, 'Bar do Dia', [[6, '11:00', '17:00']]);
+
+        $this->getJson(route('api.v1.eventos.index', ['cidade' => 'pedro-leopoldo', 'periodo' => 'proximos', 'com_atracao' => 1]))
             ->assertOk()
             ->assertJsonCount(0, 'data');
     });
