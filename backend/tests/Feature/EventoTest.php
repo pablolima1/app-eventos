@@ -294,17 +294,24 @@ describe('capa', function () {
             ->and(Storage::disk('public')->allFiles())->toBe([]);
     });
 
-    it('recusa imagem pequena ou arquivo que não é imagem', function (Closure $arquivo) {
+    it('recusa arquivo que não é imagem', function (Closure $arquivo) {
         $this->actingAs(User::factory()->admin()->create())
             ->post(route('eventos.store'), dadosEvento(Local::factory()->create(), ['capa' => $arquivo()]))
             ->assertSessionHasErrors('capa');
 
         expect(Evento::query()->count())->toBe(0);
     })->with([
-        'menor que 600 px' => [fn () => UploadedFile::fake()->image('a.jpg', 500, 500)],
         'PDF' => [fn () => UploadedFile::fake()->create('a.pdf', 100, 'application/pdf')],
         'SVG' => [fn () => UploadedFile::fake()->create('a.svg', 10, 'image/svg+xml')],
     ]);
+
+    it('aceita capa com menos de 600 px de largura', function () {
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('eventos.store'), dadosEvento(Local::factory()->create(), ['capa' => UploadedFile::fake()->image('a.jpg', 500, 500)]))
+            ->assertSessionHasNoErrors();
+
+        expect(Evento::query()->sole()->capa?->larguras)->toBe([480, 500]);
+    });
 
     it('copia a capa ao duplicar, para cada evento ter a sua', function () {
         $evento = Evento::factory()->create();

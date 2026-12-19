@@ -14,8 +14,6 @@ type Props = {
     error?: string;
     /** Texto de ajuda abaixo da área. */
     dica?: string;
-    /** Largura mínima avisada na área vazia (null = sem mínimo). */
-    larguraMinima?: number | null;
 };
 
 const ACEITOS = 'image/jpeg,image/png,image/webp';
@@ -31,7 +29,6 @@ export function ImagemUpload({
     onRemover,
     error,
     dica,
-    larguraMinima = 600,
 }: Props) {
     const id = useId();
     const input = useRef<HTMLInputElement>(null);
@@ -107,11 +104,7 @@ export function ImagemUpload({
                             </span>{' '}
                             ou arraste para cá
                         </span>
-                        <span className="text-xs">
-                            JPG, PNG ou WebP
-                            {larguraMinima !== null &&
-                                `, com pelo menos ${larguraMinima} px de largura`}
-                        </span>
+                        <span className="text-xs">JPG, PNG ou WebP</span>
                     </button>
                 )}
             </div>

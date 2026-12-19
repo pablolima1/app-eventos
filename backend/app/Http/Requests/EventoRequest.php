@@ -56,7 +56,8 @@ final class EventoRequest extends FormRequest
             'categoria_ids.*' => ['integer', 'distinct', 'exists:categorias,id'],
             'atracao_ids' => ['array'],
             'atracao_ids.*' => ['integer', 'distinct', Rule::exists('atracoes', 'id')->withoutTrashed()],
-            'capa' => ['nullable', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(15 * 1024)->dimensions(Rule::dimensions()->minWidth(600))],
+            // Sem largura mínima por enquanto (temporário, pedido em 2026-12-19), como na foto do local.
+            'capa' => ['nullable', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(15 * 1024)],
             'remover_capa' => ['boolean'],
             'sugestao_id' => ['nullable', 'integer'],
         ];
