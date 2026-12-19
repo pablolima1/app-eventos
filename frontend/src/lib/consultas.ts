@@ -18,9 +18,11 @@ import type {
 export const chaves = {
     cidades: ['cidades'] as const,
     categorias: ['categorias'] as const,
-    agenda: (filtros: FiltrosAgenda) => ['agenda', filtros] as const,
-    locaisAbertos: (regiao: RegiaoAgenda) =>
-        ['locais-abertos', regiao] as const,
+    // Com o token na chave: logado, a agenda traz os amigos que vão; ao entrar ou sair, busca de novo.
+    agenda: (filtros: FiltrosAgenda, token: string | null) =>
+        ['agenda', filtros, token] as const,
+    locaisAbertos: (regiao: RegiaoAgenda, token: string | null) =>
+        ['locais-abertos', regiao, token] as const,
     evento: (slug: string) => ['evento', slug] as const,
     quemVai: (slug: string) => ['quem-vai', slug] as const,
     minhaAgenda: ['minha-agenda'] as const,
@@ -56,8 +58,10 @@ export function useCategorias() {
 }
 
 export function useAgenda(filtros: FiltrosAgenda, habilitada = true) {
+    const token = useToken();
+
     return useInfiniteQuery({
-        queryKey: chaves.agenda(filtros),
+        queryKey: chaves.agenda(filtros, token),
         queryFn: ({ pageParam, signal }) =>
             api<Paginado<App.Data.EventoResumoData>>('/eventos', {
                 signal,
@@ -79,8 +83,10 @@ export function useAgenda(filtros: FiltrosAgenda, habilitada = true) {
  * sozinho a cada 5 minutos, porque "aberto" muda com o relógio.
  */
 export function useLocaisAbertos(regiao: RegiaoAgenda, habilitada = true) {
+    const token = useToken();
+
     return useQuery({
-        queryKey: chaves.locaisAbertos(regiao),
+        queryKey: chaves.locaisAbertos(regiao, token),
         queryFn: ({ signal }) =>
             api<App.Data.LocalAbertoData[]>('/locais/abertos', {
                 signal,
@@ -295,6 +301,8 @@ export function useSeguir(publicId: string) {
             void cliente.invalidateQueries({ queryKey: chaves.seguindo });
             void cliente.invalidateQueries({ queryKey: chaves.seguidores });
             void cliente.invalidateQueries({ queryKey: ['quem-vai'] });
+            void cliente.invalidateQueries({ queryKey: ['agenda'] });
+            void cliente.invalidateQueries({ queryKey: ['locais-abertos'] });
         },
     });
 }
@@ -319,6 +327,8 @@ export function useBloquear() {
             void cliente.invalidateQueries({ queryKey: chaves.seguindo });
             void cliente.invalidateQueries({ queryKey: chaves.seguidores });
             void cliente.invalidateQueries({ queryKey: ['quem-vai'] });
+            void cliente.invalidateQueries({ queryKey: ['agenda'] });
+            void cliente.invalidateQueries({ queryKey: ['locais-abertos'] });
         },
     });
 }

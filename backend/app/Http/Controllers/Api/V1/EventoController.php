@@ -28,11 +28,18 @@ final class EventoController extends Controller
     ) {}
 
     /**
+     * O token é opcional: com ele, cada evento traz os amigos que vão.
+     *
      * @return PaginatedDataCollection<int, EventoResumoData>
      */
     public function index(AgendaRequest $request): PaginatedDataCollection
     {
-        return EventoResumoData::collect($this->agendaService->listar($request->toData()), PaginatedDataCollection::class);
+        $user = $request->user('sanctum');
+
+        return EventoResumoData::collect(
+            $this->agendaService->listar($request->toData(), $user instanceof User ? $user : null),
+            PaginatedDataCollection::class,
+        );
     }
 
     /**

@@ -217,6 +217,27 @@ export function pessoas(quantidade: number, verbo: 'vai' | 'talvez'): string {
     return quantidade === 1 ? '1 pessoa vai' : `${quantidade} pessoas vão`;
 }
 
+/**
+ * "Ana vai", "Ana e Bia vão" ou "Ana, Bia e mais 3 amigos vão", com o primeiro nome. `nomes` são os
+ * primeiros amigos (a API manda até 3) e `total` conta todos.
+ */
+export function amigosVao(nomes: string[], total: number): string {
+    const primeiros = nomes.map((nome) => nome.trim().split(/\s+/)[0] ?? nome);
+
+    if (total <= 1) {
+        return `${primeiros[0] ?? '1 amigo'} vai`;
+    }
+
+    if (total === 2 && primeiros.length >= 2) {
+        return `${primeiros[0]} e ${primeiros[1]} vão`;
+    }
+
+    const citados = primeiros.slice(0, 2);
+    const resto = total - citados.length;
+
+    return `${citados.join(', ')} e mais ${resto} ${resto === 1 ? 'amigo' : 'amigos'} vão`;
+}
+
 function capitalizar(texto: string): string {
     return texto.charAt(0).toUpperCase() + texto.slice(1);
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
     acontecendoAgora,
+    amigosVao,
     calendario,
     diaDaAgenda,
     diaRelativo,
@@ -125,5 +126,18 @@ describe('reaisParaCentavos', () => {
         expect(reaisParaCentavos('')).toBeNull();
         expect(reaisParaCentavos('vinte')).toBeNull();
         expect(reaisParaCentavos('20,555')).toBeNull();
+    });
+});
+
+describe('amigosVao', () => {
+    it('cita os amigos pelo primeiro nome', () => {
+        expect(amigosVao(['Ana Souza'], 1)).toBe('Ana vai');
+        expect(amigosVao(['Ana Souza', 'Bia Lima'], 2)).toBe('Ana e Bia vão');
+        expect(amigosVao(['Ana', 'Bia', 'Caio'], 3)).toBe(
+            'Ana, Bia e mais 1 amigo vão',
+        );
+        expect(amigosVao(['Ana', 'Bia', 'Caio'], 7)).toBe(
+            'Ana, Bia e mais 5 amigos vão',
+        );
     });
 });

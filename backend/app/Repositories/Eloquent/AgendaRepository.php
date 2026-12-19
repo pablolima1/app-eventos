@@ -11,12 +11,14 @@ use App\Enums\StatusEvento;
 use App\Enums\TipoEvento;
 use App\Models\Evento;
 use App\Models\Local;
+use App\Models\Presenca;
+use App\Models\User;
 use App\Repositories\Contracts\AgendaRepositoryInterface;
 use App\Support\Coordenadas;
 use App\Support\JanelaAgenda;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Facades\DB;
 
 final class AgendaRepository implements AgendaRepositoryInterface
@@ -28,7 +30,8 @@ final class AgendaRepository implements AgendaRepositoryInterface
         int $raioKm,
         ?int $cidadeId,
         int $perPage,
-    ): LengthAwarePaginator {
+        ?User $visitante = null,
+    ): Paginator {
         $duracaoPadrao = config()->integer('eventos.duracao_padrao_horas');
         $horaVirada = config()->integer('eventos.hora_virada_do_dia');
         // Em "hoje", os locais abertos ficam na faixa "Abertos agora"; nos outros períodos, entram na lista.
@@ -58,13 +61,22 @@ final class AgendaRepository implements AgendaRepositoryInterface
             ->when($filtros->categoria, fn (Builder $query, string $slug) => $query
                 ->whereHas('categorias', fn (Builder $query) => $query->where('slug', $slug)))
             ->when($filtros->gratuito, fn (Builder $query) => $query->where('eventos.preco_tipo', PrecoTipo::Gratuito))
+            ->when($visitante, fn (Builder $query, User $visitante) => $query->selectSub(
+                Presenca::query()
+                    ->selectRaw('COUNT(*)')
+                    ->whereColumn('presencas.evento_id', 'eventos.id')
+                    ->deAmigosQueVao($visitante),
+                'amigos_vao',
+            ))
             ->with(['local.cidade', 'categorias'])
             ->when($cidadeId, fn (Builder $query, int $id) => $query->orderByRaw('locais.cidade_id = ? DESC', [$id]))
             ->orderByRaw('(eventos.destaque_ate IS NOT NULL AND eventos.destaque_ate >= ?) DESC', [now()])
             // Por dia da agenda (antes da virada ainda é o dia anterior); em cada dia, os eventos com
-            // atração primeiro, por hora, e depois os locais abertos, pelos mais confirmados.
+            // atração primeiro e depois os locais abertos; em cada grupo, onde os amigos vão (com
+            // login); depois os com atração por hora e os locais abertos pelos mais confirmados.
             ->orderByRaw('DATE(DATE_SUB(eventos.inicia_em, INTERVAL ? HOUR))', [$horaVirada])
             ->orderByRaw('eventos.tipo = ?', [$funcionamento])
+            ->when($visitante, fn (Builder $query) => $query->orderByDesc('amigos_vao'))
             ->orderByRaw('CASE WHEN eventos.tipo = ? THEN eventos.total_vou ELSE 0 END DESC', [$funcionamento])
             ->orderBy('eventos.inicia_em')
             ->orderBy('eventos.id')

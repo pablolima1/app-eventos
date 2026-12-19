@@ -1,5 +1,6 @@
 import { MapPin, Store } from 'lucide-react';
 import { Link } from 'react-router';
+import { AmigosQueVao } from '@/components/amigos-que-vao';
 import { CapaEvento, Imagem } from '@/components/imagem';
 import { SeloTermometro } from '@/components/termometro';
 import {
@@ -109,6 +110,7 @@ export function EventoCardDestaque({ evento, prioridade, comAtracao }: Props) {
                             ` · ${distancia(evento.distancia_m)}`}
                     </span>
                 </p>
+                <AmigosQueVao amigos={evento.amigos} claro className="mt-3" />
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
                     <SeloTermometro nota={evento.termometro} />
                     {evento.total_vou > 0 && (
@@ -189,6 +191,7 @@ export function EventoCard({ evento, prioridade, comAtracao }: Props) {
                     {evento.distancia_m !== null &&
                         ` · ${distancia(evento.distancia_m)}`}
                 </p>
+                <AmigosQueVao amigos={evento.amigos} className="mt-1.5" />
                 <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs text-muted">
                     <SeloTermometro nota={evento.termometro} />
                     {evento.total_vou > 0 && (
@@ -265,6 +268,7 @@ export function EventoCardLocal({ evento, prioridade }: Props) {
                 <h3 className="mt-0.5 truncate font-semibold">
                     {evento.local.nome}
                 </h3>
+                <AmigosQueVao amigos={evento.amigos} className="my-0.5" />
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                     {onde && <span className="truncate">{onde}</span>}
                     <SeloTermometro nota={evento.termometro} />

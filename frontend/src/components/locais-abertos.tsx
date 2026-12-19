@@ -1,5 +1,6 @@
 import { CalendarDays, Store } from 'lucide-react';
 import { Link } from 'react-router';
+import { AmigosQueVao } from '@/components/amigos-que-vao';
 import { Imagem } from '@/components/imagem';
 import { SeloTermometro } from '@/components/termometro';
 import { distancia, hora, pessoas } from '@/lib/formatters';
@@ -122,6 +123,7 @@ function CardLocal({ local }: { local: LocalAberto }) {
                         </span>
                     </p>
                 )}
+                <AmigosQueVao amigos={evento.amigos} className="pt-1" />
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-xs text-muted">
                     <SeloTermometro nota={evento.termometro} />
                     {evento.total_vou > 0 && (

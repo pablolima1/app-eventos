@@ -39,6 +39,7 @@ function evento(
         total_talvez: 3,
         termometro: 80,
         distancia_m: null,
+        amigos: null,
         ...atributos,
     };
 }

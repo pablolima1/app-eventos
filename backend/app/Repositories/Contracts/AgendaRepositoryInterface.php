@@ -7,12 +7,13 @@ namespace App\Repositories\Contracts;
 use App\Data\AgendaFiltrosData;
 use App\Models\Evento;
 use App\Models\Local;
+use App\Models\User;
 use App\Repositories\Eloquent\AgendaRepository;
 use App\Support\Coordenadas;
 use App\Support\JanelaAgenda;
 use Illuminate\Container\Attributes\Bind;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 
 /**
  * Consultas da agenda pública do app (só eventos visíveis ao público).
@@ -25,10 +26,11 @@ interface AgendaRepositoryInterface
      * funcionamento dos locais (fora de "hoje", que tem a faixa "Abertos agora", e sem `com_atracao`).
      * Com `centro`, só os locais a até `raioKm` dele, com a distância em `distancia_m`. Com
      * `cidadeId`, os locais dessa cidade vêm antes dos das vizinhas. Em cada grupo, destaques
-     * vigentes primeiro, depois por dia; no dia, os especiais por hora e depois os horários de
-     * funcionamento pelos mais confirmados.
+     * vigentes primeiro, depois por dia; no dia, os especiais e depois os horários de funcionamento.
+     * Com `visitante`, em cada grupo vêm antes os eventos aonde vão mais amigos dele (`amigos_vao`);
+     * depois, os especiais por hora e os horários de funcionamento pelos mais confirmados.
      *
-     * @return LengthAwarePaginator<int, Evento>
+     * @return Paginator<int, Evento>
      */
     public function paginate(
         AgendaFiltrosData $filtros,
@@ -37,7 +39,8 @@ interface AgendaRepositoryInterface
         int $raioKm,
         ?int $cidadeId,
         int $perPage,
-    ): LengthAwarePaginator;
+        ?User $visitante = null,
+    ): Paginator;
 
     /**
      * Evento publicado ou cancelado (quem confirmou presença precisa ver o cancelamento),

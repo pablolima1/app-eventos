@@ -9,10 +9,11 @@ use App\Enums\StatusEvento;
 use App\Enums\TipoEvento;
 use App\Models\Categoria;
 use App\Models\Evento;
+use App\Models\User;
 use Spatie\LaravelData\Data;
 
 /**
- * Evento na agenda do app (GET /api/v1/eventos).
+ * Evento na agenda do app (GET /api/v1/eventos). `amigos` só vem com login.
  * Espera as relações `local.cidade` e `categorias` carregadas.
  */
 final class EventoResumoData extends Data
@@ -39,9 +40,13 @@ final class EventoResumoData extends Data
         public int $total_talvez,
         public ?int $termometro,
         public ?int $distancia_m,
+        public ?AmigosQueVaoData $amigos = null,
     ) {}
 
-    public static function fromModel(Evento $evento): self
+    /**
+     * @param  list<User>|null  $amigos  Amigos de quem está logado que vão (null sem login)
+     */
+    public static function fromModel(Evento $evento, ?array $amigos = null): self
     {
         // distancia_m só existe quando a busca tem um ponto de referência.
         $distancia = $evento->getAttributes()['distancia_m'] ?? null;
@@ -65,6 +70,7 @@ final class EventoResumoData extends Data
             total_talvez: $evento->total_talvez,
             termometro: $evento->termometro,
             distancia_m: is_numeric($distancia) ? (int) round((float) $distancia) : null,
+            amigos: $amigos !== null ? AmigosQueVaoData::fromUsers($amigos) : null,
         );
     }
 }

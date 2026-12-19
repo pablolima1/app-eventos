@@ -47,6 +47,15 @@ interface PresencaRepositoryInterface
     public function paginateVisibleTo(Evento $evento, User $visitante, int $perPage): LengthAwarePaginator;
 
     /**
+     * Amigos do visitante que vão a cada evento (presença "vou" visível para ele, de quem ele segue),
+     * por id do evento, dos que confirmaram por último para os primeiros.
+     *
+     * @param  list<int>  $eventoIds
+     * @return array<int, list<User>>
+     */
+    public function friendsGoingByEvent(array $eventoIds, User $visitante): array;
+
+    /**
      * Eventos ainda não encerrados em que o usuário confirmou presença (inclusive os cancelados, para o aviso).
      *
      * @return LengthAwarePaginator<int, Evento>

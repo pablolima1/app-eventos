@@ -15,6 +15,7 @@ longitude: number | null,
 raio_km: number | null,
 categoria: string | null,
 gratuito: boolean,
+com_atracao: boolean,
 };
 export type AlvoModeracaoData = {
 tipo: App.Enums.TipoAlvoDenuncia,
@@ -31,6 +32,15 @@ local: string | null,
 inicia_em: string | null,
 evento_id: number | null,
 equipe: boolean,
+};
+export type AmigoData = {
+public_id: string,
+nome: string,
+avatar_url: string | null,
+};
+export type AmigosQueVaoData = {
+total: number,
+pessoas: App.Data.AmigoData[],
 };
 export type AtracaoData = {
 id: number,
@@ -221,6 +231,7 @@ total_vou: number,
 total_talvez: number,
 termometro: number | null,
 distancia_m: number | null,
+amigos: App.Data.AmigosQueVaoData | null,
 };
 export type GrupoPerfilData = {
 chave: string,

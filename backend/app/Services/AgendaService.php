@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Data\AgendaFiltrosData;
+use App\Data\EventoResumoData;
 use App\Data\LocalAbertoData;
 use App\Data\PerfilPublicoData;
 use App\Enums\PeriodoAgenda;
@@ -12,9 +13,11 @@ use App\Enums\TipoEvento;
 use App\Models\Categoria;
 use App\Models\Cidade;
 use App\Models\Evento;
+use App\Models\User;
 use App\Repositories\Contracts\AgendaRepositoryInterface;
 use App\Repositories\Contracts\CategoriaRepositoryInterface;
 use App\Repositories\Contracts\CidadeRepositoryInterface;
+use App\Repositories\Contracts\PresencaRepositoryInterface;
 use App\Support\Coordenadas;
 use App\Support\Funcionamento;
 use App\Support\JanelaAgenda;
@@ -31,6 +34,7 @@ final class AgendaService
 {
     public function __construct(
         private readonly AgendaRepositoryInterface $agendaRepository,
+        private readonly PresencaRepositoryInterface $presencaRepository,
         private readonly CidadeRepositoryInterface $cidadeRepository,
         private readonly CategoriaRepositoryInterface $categoriaRepository,
     ) {}
@@ -54,17 +58,32 @@ final class AgendaService
     /**
      * Região da busca: o ponto informado (perto de mim) ou o centro da cidade com o raio dela.
      * Com a cidade, os eventos dela vêm antes dos das vizinhas no raio. Sem nenhum dos dois, todas as cidades ativas.
+     * Com login, cada evento traz os amigos que vão, e os eventos com mais amigos sobem no dia.
      *
-     * @return LengthAwarePaginator<int, Evento>
+     * @return LengthAwarePaginator<int, EventoResumoData>
      *
      * @throws ModelNotFoundException quando a cidade não existe ou não está ativa
      */
-    public function listar(AgendaFiltrosData $filtros): LengthAwarePaginator
+    public function listar(AgendaFiltrosData $filtros, ?User $visitante = null): LengthAwarePaginator
     {
         [$centro, $raioKm, $cidadeId] = $this->regiao($filtros);
         $janela = JanelaAgenda::para($filtros->periodo, now(), config()->integer('eventos.hora_virada_do_dia'));
+        $pagina = $this->agendaRepository->paginate($filtros, $janela, $centro, $raioKm, $cidadeId, AgendaFiltrosData::POR_PAGINA, $visitante);
+        $amigos = $this->amigosPorEvento(array_values(array_map(fn (Evento $evento): int => $evento->id, $pagina->items())), $visitante);
 
-        return $this->agendaRepository->paginate($filtros, $janela, $centro, $raioKm, $cidadeId, AgendaFiltrosData::POR_PAGINA);
+        return $pagina->through(fn (Evento $evento): EventoResumoData => EventoResumoData::fromModel(
+            $evento,
+            $amigos === null ? null : ($amigos[$evento->id] ?? []),
+        ));
+    }
+
+    /**
+     * @param  list<int>  $eventoIds
+     * @return array<int, list<User>>|null null sem login
+     */
+    private function amigosPorEvento(array $eventoIds, ?User $visitante): ?array
+    {
+        return $visitante === null ? null : $this->presencaRepository->friendsGoingByEvent($eventoIds, $visitante);
     }
 
     /**
@@ -78,7 +97,7 @@ final class AgendaService
      *
      * @throws ModelNotFoundException quando a cidade não existe ou não está ativa
      */
-    public function locaisAbertos(AgendaFiltrosData $filtros): array
+    public function locaisAbertos(AgendaFiltrosData $filtros, ?User $visitante = null): array
     {
         [$centro, $raioKm, $cidadeId] = $this->regiao($filtros);
         $agora = CarbonImmutable::now();
@@ -109,18 +128,44 @@ final class AgendaService
             array_map(fn (array $situacao): int => $situacao[0]->id, $situacoes),
             JanelaAgenda::para(PeriodoAgenda::Hoje, $agora, $horaVirada),
         );
-        $abertos = [];
+        $noites = [];
 
         foreach ($situacoes as [$local, $funcionamento]) {
             $noite = $this->noiteDoLocal($eventos[$local->id] ?? [], $funcionamento);
 
             // Sem a noite gerada (o agendador ainda não rodou), o local fica de fora até a próxima geração.
             if ($noite !== null) {
-                $abertos[] = LocalAbertoData::fromLocal($local, $funcionamento, $noite);
+                $noites[] = [$local, $funcionamento, $noite];
             }
         }
 
-        return $abertos;
+        $amigos = $this->amigosPorEvento(array_map(fn (array $item): int => $item[2]->id, $noites), $visitante);
+
+        // Com login, onde vão mais amigos sobe dentro do grupo (abertos agora ou abrindo mais tarde).
+        if ($amigos !== null) {
+            $posicao = array_flip(array_keys($noites));
+            uksort($noites, fn (int $a, int $b): int => [
+                $cidadeId !== null && $noites[$a][0]->cidade_id !== $cidadeId,
+                ! $noites[$a][1]->aberto,
+                -count($amigos[$noites[$a][2]->id] ?? []),
+                $posicao[$a],
+            ] <=> [
+                $cidadeId !== null && $noites[$b][0]->cidade_id !== $cidadeId,
+                ! $noites[$b][1]->aberto,
+                -count($amigos[$noites[$b][2]->id] ?? []),
+                $posicao[$b],
+            ]);
+        }
+
+        return array_values(array_map(
+            fn (array $item): LocalAbertoData => LocalAbertoData::fromLocal(
+                $item[0],
+                $item[1],
+                $item[2],
+                $amigos === null ? null : ($amigos[$item[2]->id] ?? []),
+            ),
+            $noites,
+        ));
     }
 
     /**

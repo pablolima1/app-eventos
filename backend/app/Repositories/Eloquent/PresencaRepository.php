@@ -6,16 +6,12 @@ namespace App\Repositories\Eloquent;
 
 use App\Enums\StatusEvento;
 use App\Enums\StatusPresenca;
-use App\Enums\StatusUsuario;
-use App\Enums\Visibilidade;
 use App\Models\Evento;
 use App\Models\Presenca;
 use App\Models\User;
 use App\Repositories\Contracts\PresencaRepositoryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 
 final class PresencaRepository implements PresencaRepositoryInterface
@@ -62,49 +58,41 @@ final class PresencaRepository implements PresencaRepositoryInterface
 
     public function paginateVisibleTo(Evento $evento, User $visitante, int $perPage): LengthAwarePaginator
     {
-        $pessoaSegueVisitante = fn (QueryBuilder $query) => $query
-            ->selectRaw('1')->from('seguidores')
-            ->whereColumn('seguidores.seguidor_id', 'presencas.user_id')
-            ->where('seguidores.seguido_id', $visitante->id);
-
-        $visitanteSeguePessoa = fn (QueryBuilder $query) => $query
-            ->selectRaw('1')->from('seguidores')
-            ->where('seguidores.seguidor_id', $visitante->id)
-            ->whereColumn('seguidores.seguido_id', 'presencas.user_id');
-
         return Presenca::query()
             ->select('presencas.*')
             ->selectRaw(
                 'EXISTS (SELECT 1 FROM seguidores WHERE seguidor_id = ? AND seguido_id = presencas.user_id) as visitante_segue',
                 [$visitante->id],
             )
-            ->join('users', 'users.id', '=', 'presencas.user_id')
             ->where('presencas.evento_id', $evento->id)
-            ->where('presencas.user_id', '!=', $visitante->id)
-            ->whereNull('users.deleted_at')
-            ->where('users.status', StatusUsuario::Ativo)
-            ->whereNotExists(fn (QueryBuilder $query) => $query
-                ->selectRaw('1')->from('bloqueios')
-                ->where(fn (QueryBuilder $query) => $query
-                    ->where('bloqueios.bloqueador_id', $visitante->id)
-                    ->whereColumn('bloqueios.bloqueado_id', 'presencas.user_id'))
-                ->orWhere(fn (QueryBuilder $query) => $query
-                    ->whereColumn('bloqueios.bloqueador_id', 'presencas.user_id')
-                    ->where('bloqueios.bloqueado_id', $visitante->id)))
-            ->where(fn (Builder $query) => $query
-                ->where('presencas.visibilidade', Visibilidade::Todos)
-                ->orWhere(fn (Builder $query) => $query
-                    ->where('presencas.visibilidade', Visibilidade::QuemSigo)
-                    ->whereExists($pessoaSegueVisitante))
-                ->orWhere(fn (Builder $query) => $query
-                    ->where('presencas.visibilidade', Visibilidade::Mutuos)
-                    ->whereExists($pessoaSegueVisitante)
-                    ->whereExists($visitanteSeguePessoa)))
+            ->visivelPara($visitante)
             ->with('user')
             ->orderByDesc('visitante_segue')
             ->orderByDesc('presencas.created_at')
             ->orderByDesc('presencas.id')
             ->paginate($perPage);
+    }
+
+    public function friendsGoingByEvent(array $eventoIds, User $visitante): array
+    {
+        if ($eventoIds === []) {
+            return [];
+        }
+
+        $porEvento = [];
+        $presencas = Presenca::query()
+            ->whereIn('presencas.evento_id', $eventoIds)
+            ->deAmigosQueVao($visitante)
+            ->with('user')
+            ->orderByDesc('presencas.created_at')
+            ->orderByDesc('presencas.id')
+            ->get();
+
+        foreach ($presencas as $presenca) {
+            $porEvento[$presenca->evento_id][] = $presenca->user;
+        }
+
+        return $porEvento;
     }
 
     public function paginateUpcomingForUser(User $user, int $perPage): LengthAwarePaginator
