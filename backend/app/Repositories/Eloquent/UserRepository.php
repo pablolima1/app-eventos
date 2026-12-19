@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Repositories\Eloquent;
 
+use App\Data\UsuarioFiltrosData;
+use App\Enums\PapelUsuario;
 use App\Enums\ProvedorSocial;
 use App\Enums\StatusUsuario;
 use App\Models\User;
@@ -160,6 +162,24 @@ final class UserRepository implements UserRepositoryInterface
     public function unblock(User $bloqueador, User $bloqueado): void
     {
         DB::table('bloqueios')->where('bloqueador_id', $bloqueador->id)->where('bloqueado_id', $bloqueado->id)->delete();
+    }
+
+    public function paginateForPanel(UsuarioFiltrosData $filtros, int $perPage): LengthAwarePaginator
+    {
+        return User::query()
+            ->with(['cidade', 'contasSociais'])
+            ->withCount('presencas')
+            ->when($filtros->busca, fn (Builder $query, string $busca) => $query->where(
+                fn (Builder $query) => $query->where('name', 'like', "%{$busca}%")
+                    ->orWhere('email', 'like', "%{$busca}%")
+                    ->orWhere('instagram', 'like', '%'.ltrim($busca, '@').'%'),
+            ))
+            ->when($filtros->status, fn (Builder $query, StatusUsuario $status) => $query->where('status', $status))
+            ->when($filtros->papel, fn (Builder $query, PapelUsuario $papel) => $query->where('papel', $papel))
+            ->orderBy($filtros->ordenar->value, $filtros->direcao->value)
+            ->orderBy('id', $filtros->direcao->value)
+            ->paginate($perPage)
+            ->withQueryString();
     }
 
     public function paginateFollowing(User $user, int $perPage): LengthAwarePaginator

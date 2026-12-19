@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repositories\Contracts;
 
+use App\Data\UsuarioFiltrosData;
 use App\Enums\ProvedorSocial;
 use App\Models\User;
 use App\Repositories\Eloquent\UserRepository;
@@ -101,6 +102,14 @@ interface UserRepositoryInterface
      * @return LengthAwarePaginator<int, User>
      */
     public function paginateBlocked(User $user, int $perPage): LengthAwarePaginator;
+
+    /**
+     * Contas para o painel, com cidade, provedores sociais e `presencas_count`. Contas excluídas
+     * (soft delete) ficam de fora. A busca olha nome, e-mail e Instagram.
+     *
+     * @return LengthAwarePaginator<int, User>
+     */
+    public function paginateForPanel(UsuarioFiltrosData $filtros, int $perPage): LengthAwarePaginator;
 
     /**
      * Encerra a sessão em todos os aparelhos.

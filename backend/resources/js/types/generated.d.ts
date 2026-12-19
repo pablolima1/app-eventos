@@ -400,6 +400,30 @@ avatar: string | null,
 email_verified_at: string | null,
 created_at: string,
 };
+export type UsuarioFiltrosData = {
+busca: string | null,
+status: App.Enums.StatusUsuario | null,
+papel: App.Enums.PapelUsuario | null,
+ordenar: App.Enums.UsuarioOrdenacao,
+direcao: App.Enums.SortDirection,
+};
+export type UsuarioResumoData = {
+id: number,
+public_id: string,
+nome: string | null,
+email: string | null,
+instagram: string | null,
+avatar_url: string | null,
+cidade_nome: string | null,
+papel: App.Enums.PapelUsuario,
+papel_label: string,
+status: App.Enums.StatusUsuario,
+status_label: string,
+suspenso_ate: string | null,
+entrou_com: string[],
+presencas_count: number,
+criado_em: string,
+};
 }
 namespace Enums {
 export type EventoPeriodo = 'proximos' | 'passados' | 'todos';
@@ -424,6 +448,7 @@ export type TipoAlvoDenuncia = 'user' | 'evento';
 export type TipoAtracao = 'banda' | 'dj' | 'artista' | 'outro';
 export type TipoDocumentoLegal = 'termos_uso' | 'privacidade';
 export type Uf = 'AC' | 'AL' | 'AP' | 'AM' | 'BA' | 'CE' | 'DF' | 'ES' | 'GO' | 'MA' | 'MT' | 'MS' | 'MG' | 'PA' | 'PB' | 'PR' | 'PE' | 'PI' | 'RJ' | 'RN' | 'RS' | 'RO' | 'RR' | 'SC' | 'SP' | 'SE' | 'TO';
+export type UsuarioOrdenacao = 'name' | 'created_at';
 export type Visibilidade = 'anonima' | 'todos' | 'quem_sigo' | 'mutuos';
 }
 }

@@ -7,6 +7,7 @@ import {
     LayoutGrid,
     MapPin,
     Mic2,
+    Users,
 } from 'lucide-react';
 import EventoController from '@/actions/App/Http/Controllers/EventoController';
 import AtracaoController from '@/actions/App/Http/Controllers/AtracaoController';
@@ -14,6 +15,7 @@ import CidadeController from '@/actions/App/Http/Controllers/CidadeController';
 import DenunciaController from '@/actions/App/Http/Controllers/DenunciaController';
 import SugestaoEventoController from '@/actions/App/Http/Controllers/SugestaoEventoController';
 import LocalController from '@/actions/App/Http/Controllers/LocalController';
+import UsuarioController from '@/actions/App/Http/Controllers/UsuarioController';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -59,6 +61,11 @@ const mainNavItems: NavItem[] = [
         title: 'Sugestões',
         href: SugestaoEventoController.index(),
         icon: Inbox,
+    },
+    {
+        title: 'Contas',
+        href: UsuarioController.index(),
+        icon: Users,
     },
     {
         title: 'Denúncias',
