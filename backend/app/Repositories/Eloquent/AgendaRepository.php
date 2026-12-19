@@ -8,11 +8,13 @@ use App\Data\AgendaFiltrosData;
 use App\Enums\PrecoTipo;
 use App\Enums\StatusEvento;
 use App\Models\Evento;
+use App\Models\Local;
 use App\Repositories\Contracts\AgendaRepositoryInterface;
 use App\Support\Coordenadas;
 use App\Support\JanelaAgenda;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class AgendaRepository implements AgendaRepositoryInterface
@@ -56,6 +58,50 @@ final class AgendaRepository implements AgendaRepositoryInterface
             ->orderBy('eventos.id')
             ->paginate($perPage)
             ->withQueryString();
+    }
+
+    public function locaisComHorario(?Coordenadas $centro, int $raioKm): Collection
+    {
+        return Local::query()
+            ->select('locais.*')
+            ->join('cidades', 'cidades.id', '=', 'locais.cidade_id')
+            ->where('cidades.ativa', true)
+            ->whereHas('horarios')
+            ->when($centro, function (Builder $query, Coordenadas $centro) use ($raioKm): void {
+                $ponto = sprintf('POINT(%F %F)', $centro->latitude, $centro->longitude);
+                $distancia = 'ST_Distance_Sphere(locais.localizacao, ST_GeomFromText(?, 4326))';
+
+                $query->selectRaw("{$distancia} as distancia_m", [$ponto])
+                    ->whereRaw("{$distancia} <= ?", [$ponto, $raioKm * 1000]);
+            })
+            ->with(['cidade', 'horarios'])
+            ->orderBy('locais.nome')
+            ->get();
+    }
+
+    public function primeiroEventoPorLocal(array $localIds, JanelaAgenda $janela): array
+    {
+        if ($localIds === []) {
+            return [];
+        }
+
+        $duracaoPadrao = config()->integer('eventos.duracao_padrao_horas');
+        $eventos = Evento::query()
+            ->whereIn('local_id', $localIds)
+            ->where('status', StatusEvento::Publicado)
+            ->when($janela->fim, fn (Builder $query, $fim) => $query->where('inicia_em', '<', $fim))
+            ->whereRaw('COALESCE(termina_em, DATE_ADD(inicia_em, INTERVAL ? HOUR)) >= ?', [$duracaoPadrao, $janela->inicio])
+            ->orderBy('inicia_em')
+            ->orderBy('id')
+            ->get();
+
+        $porLocal = [];
+
+        foreach ($eventos as $evento) {
+            $porLocal[$evento->local_id] ??= $evento;
+        }
+
+        return $porLocal;
     }
 
     public function findVisivelBySlug(string $slug): ?Evento

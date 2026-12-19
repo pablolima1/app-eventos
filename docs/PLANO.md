@@ -92,7 +92,10 @@ O social deve ser um ponto **muito forte** do app, além da agenda de bares, eve
 - **Fotos do local por quem está lá:** postar foto só para quem estiver no raio do local, conferido pela geolocalização. No iPhone a checagem pode não funcionar no PWA por enquanto; decidir se o iPhone fica sem postar ou posta sem a trava até o app nativo.
 - **Comentários nas postagens**, com denúncia e moderação reaproveitando a fila que já existe.
 - **Gamificação:** pontos por presença, check-in e fotos, e títulos por local ("Rei do Camorê", "Rainha do ...") para quem mais frequenta. Definir regras que não premiem spam nem check-in falso.
-- **Bares e restaurantes abertos sem evento especial:** horário semanal no cadastro do local (`local_horarios`). Uma rotina diária gera ocorrências do tipo *funcionamento* para as próximas 2 semanas, reaproveitando presença, termômetro e "quem vai". Na agenda, seção própria "Bares abertos" com "Aberto agora". Um evento especial no mesmo dia substitui o funcionamento.
+- **Bares e restaurantes abertos sem evento especial** (decidido em 2026-12-18: bares e restaurantes; o local vira a base e o evento é o destaque da noite):
+  - [x] **Parte 1, feita em 2026-12-18:** horário semanal no cadastro do local (`local_horarios`, vários intervalos por dia, fechar depois da meia-noite conta no dia em que abre) e "Abertos agora" na aba Hoje do PWA (`GET /api/v1/locais/abertos`), com ficha do local (horário da semana, endereço, como chegar, evento de hoje). Entra quem tem horário: casa que só abre em dia de evento fica sem horário. Ainda sem presença.
+  - [ ] **Parte 2:** presença nas noites de funcionamento. Ideia: uma rotina diária gera ocorrências do tipo *funcionamento* para as próximas 2 semanas, reaproveitando presença, termômetro, "quem vai" e Story; um evento especial no mesmo dia substitui o funcionamento.
+  - [ ] **Parte 3:** exceções ("fechado hoje", horário especial, feriados), aviso "estava fechado?" das pessoas pela fila de moderação e o painel dos locais para os parceiros manterem o próprio horário.
 
 ## 5. Monetização
 

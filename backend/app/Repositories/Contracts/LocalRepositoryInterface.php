@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories\Contracts;
 
 use App\Data\LocalFiltrosData;
+use App\Data\LocalHorarioData;
 use App\Models\Local;
 use App\Repositories\Eloquent\LocalRepository;
 use Illuminate\Container\Attributes\Bind;
@@ -44,6 +45,13 @@ interface LocalRepositoryInterface
     public function update(Local $local, array $attributes): Local;
 
     public function delete(Local $local): void;
+
+    /**
+     * Troca todo o horário semanal do local pelos intervalos informados.
+     *
+     * @param  list<LocalHorarioData>  $horarios
+     */
+    public function replaceHorarios(Local $local, array $horarios): void;
 
     public function slugExists(int $cidadeId, string $slug, ?int $ignorarId = null): bool;
 

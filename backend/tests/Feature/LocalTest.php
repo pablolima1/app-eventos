@@ -3,6 +3,7 @@
 use App\Models\Cidade;
 use App\Models\Evento;
 use App\Models\Local;
+use App\Models\LocalHorario;
 use App\Models\User;
 use App\Support\Coordenadas;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -209,4 +210,62 @@ describe('exclusão', function () {
 
         expect($local->fresh()?->trashed())->toBeFalse();
     });
+});
+
+describe('horário de funcionamento', function () {
+    it('cadastra o local com o horário da semana', function () {
+        $cidade = Cidade::factory()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('locais.store'), dadosLocal($cidade, ['horarios' => [
+                ['dia_semana' => 5, 'abre' => '18:00', 'fecha' => '02:00'],
+                ['dia_semana' => 0, 'abre' => '11:00', 'fecha' => '16:00'],
+            ]]))
+            ->assertRedirect(route('locais.index'));
+
+        expect(Local::query()->sole()->horarios->map(fn (LocalHorario $h): array => [$h->dia_semana, $h->abre, $h->fecha])->all())
+            ->toBe([[0, '11:00:00', '16:00:00'], [5, '18:00:00', '02:00:00']]);
+    });
+
+    it('troca o horário na edição e apaga quando o formulário vem sem horário', function () {
+        $local = Local::factory()->create();
+        LocalHorario::factory()->for($local)->create(['dia_semana' => 3]);
+        $admin = User::factory()->admin()->create();
+
+        $this->actingAs($admin)
+            ->put(route('locais.update', $local), dadosLocal($local->cidade, ['horarios' => [
+                ['dia_semana' => 6, 'abre' => '12:00', 'fecha' => '23:30'],
+            ]]));
+
+        expect($local->horarios()->get()->map(fn (LocalHorario $h): array => [$h->dia_semana, $h->abre])->all())
+            ->toBe([[6, '12:00:00']]);
+
+        $this->actingAs($admin)->put(route('locais.update', $local), dadosLocal($local->cidade));
+
+        expect($local->horarios()->count())->toBe(0);
+    });
+
+    it('abre o formulário de edição com o horário', function () {
+        $local = Local::factory()->create();
+        LocalHorario::factory()->for($local)->create(['dia_semana' => 5, 'abre' => '18:00:00', 'fecha' => '02:00:00']);
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->get(route('locais.edit', $local))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('local.horarios', [['dia_semana' => 5, 'abre' => '18:00', 'fecha' => '02:00']]));
+    });
+
+    it('rejeita horário inválido', function (array $horario, string $campo) {
+        $cidade = Cidade::factory()->create();
+
+        $this->actingAs(User::factory()->admin()->create())
+            ->post(route('locais.store'), dadosLocal($cidade, ['horarios' => [$horario]]))
+            ->assertSessionHasErrors($campo);
+
+        expect(Local::query()->count())->toBe(0);
+    })->with([
+        'dia fora da semana' => [['dia_semana' => 7, 'abre' => '18:00', 'fecha' => '23:00'], 'horarios.0.dia_semana'],
+        'hora inválida' => [['dia_semana' => 5, 'abre' => '25:00', 'fecha' => '23:00'], 'horarios.0.abre'],
+        'sem fechamento' => [['dia_semana' => 5, 'abre' => '18:00'], 'horarios.0.fecha'],
+    ]);
 });

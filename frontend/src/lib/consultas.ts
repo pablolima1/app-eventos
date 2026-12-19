@@ -8,12 +8,19 @@ import {
 import { api, apiArquivo } from '@/lib/api';
 import { idDoDispositivo } from '@/lib/armazenamento';
 import { definirToken, tokenAtual, useToken } from '@/lib/sessao';
-import type { FiltrosAgenda, Paginado, RespostaPresenca } from '@/lib/tipos';
+import type {
+    FiltrosAgenda,
+    Paginado,
+    RegiaoAgenda,
+    RespostaPresenca,
+} from '@/lib/tipos';
 
 export const chaves = {
     cidades: ['cidades'] as const,
     categorias: ['categorias'] as const,
     agenda: (filtros: FiltrosAgenda) => ['agenda', filtros] as const,
+    locaisAbertos: (regiao: RegiaoAgenda) =>
+        ['locais-abertos', regiao] as const,
     evento: (slug: string) => ['evento', slug] as const,
     quemVai: (slug: string) => ['quem-vai', slug] as const,
     minhaAgenda: ['minha-agenda'] as const,
@@ -64,6 +71,25 @@ export function useAgenda(filtros: FiltrosAgenda, habilitada = true) {
         placeholderData: keepPreviousData,
         enabled: habilitada,
         staleTime: 60 * 1000,
+    });
+}
+
+/**
+ * Bares e restaurantes abertos agora ou que abrem mais tarde hoje, pelo horário semanal. Atualiza
+ * sozinho a cada 5 minutos, porque "aberto" muda com o relógio.
+ */
+export function useLocaisAbertos(regiao: RegiaoAgenda, habilitada = true) {
+    return useQuery({
+        queryKey: chaves.locaisAbertos(regiao),
+        queryFn: ({ signal }) =>
+            api<App.Data.LocalAbertoData[]>('/locais/abertos', {
+                signal,
+                query: regiao,
+            }),
+        placeholderData: keepPreviousData,
+        enabled: habilitada,
+        staleTime: 60 * 1000,
+        refetchInterval: 5 * 60 * 1000,
     });
 }
 

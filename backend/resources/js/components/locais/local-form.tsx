@@ -25,6 +25,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { ImagemUpload } from '@/components/imagem-upload';
+import { HorariosField } from '@/components/locais/horarios-field';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useViaCep } from '@/hooks/use-via-cep';
@@ -69,6 +70,7 @@ function initialData(
         telefone: local?.telefone ?? null,
         parceiro: local?.parceiro ?? false,
         verificado: local?.verificado ?? false,
+        horarios: local?.horarios ?? [],
         capa: null,
         remover_capa: false,
     };
@@ -91,6 +93,10 @@ export function LocalForm({ local, capa = null, cidadeOptions }: Props) {
             : null;
     const erroCoordenadas =
         form.errors.latitude ?? form.errors.longitude ?? undefined;
+    const erros: Partial<Record<string, string>> = form.errors;
+    const erroHorarios = Object.entries(erros).find(([campo]) =>
+        campo.startsWith('horarios'),
+    )?.[1];
 
     const handleCoordenadasChange = (texto: string) => {
         setCoordenadasTexto(texto);
@@ -163,8 +169,8 @@ export function LocalForm({ local, capa = null, cidadeOptions }: Props) {
                 <CardHeader>
                     <CardTitle>Dados do local</CardTitle>
                     <CardDescription>
-                        Bar, casa de shows, praça, clube: onde os eventos
-                        acontecem.
+                        Bar, restaurante, casa de shows, praça, clube: onde os
+                        eventos acontecem.
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-4 md:grid-cols-6">
@@ -283,6 +289,28 @@ export function LocalForm({ local, capa = null, cidadeOptions }: Props) {
                             <Label htmlFor="verificado">Verificado</Label>
                         </div>
                     </div>
+                </CardContent>
+            </Card>
+
+            <Card>
+                <CardHeader>
+                    <CardTitle>Horário de funcionamento</CardTitle>
+                    <CardDescription>
+                        Com horário, o local aparece em &quot;Abertos
+                        agora&quot; no app mesmo sem evento. Se fecha depois da
+                        meia-noite, coloque no dia em que abre (sexta, das 18:00
+                        às 02:00). Deixe vazio para casas que só abrem em dia de
+                        evento.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <HorariosField
+                        value={form.data.horarios}
+                        onChange={(horarios) =>
+                            form.setData('horarios', horarios)
+                        }
+                        error={erroHorarios}
+                    />
                 </CardContent>
             </Card>
 

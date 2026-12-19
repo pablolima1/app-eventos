@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\ContaController;
 use App\Http\Controllers\Api\V1\DenunciaController;
 use App\Http\Controllers\Api\V1\DocumentoLegalController;
 use App\Http\Controllers\Api\V1\EventoController;
+use App\Http\Controllers\Api\V1\LocalController;
 use App\Http\Controllers\Api\V1\PerfilController;
 use App\Http\Controllers\Api\V1\PessoaController;
 use App\Http\Controllers\Api\V1\PresencaController;
@@ -27,6 +28,7 @@ Route::prefix('v1')->name('api.v1.')->middleware('throttle:api')->group(function
     // Públicas: a agenda e o link do evento abrem sem login.
     Route::get('cidades', [CidadeController::class, 'index'])->name('cidades.index');
     Route::get('categorias', [CategoriaController::class, 'index'])->name('categorias.index');
+    Route::get('locais/abertos', [LocalController::class, 'abertos'])->name('locais.abertos');
     Route::get('eventos', [EventoController::class, 'index'])->name('eventos.index');
     Route::get('eventos/{slug}', [EventoController::class, 'show'])->name('eventos.show');
     Route::get('eventos/{slug}/capa', [EventoController::class, 'capa'])->name('eventos.capa');

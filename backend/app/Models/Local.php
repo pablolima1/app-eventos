@@ -12,6 +12,7 @@ use App\Support\Imagem;
 use Carbon\CarbonImmutable;
 use Database\Factories\LocalFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,7 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
- * Bar, casa de shows, praça, clube: onde os eventos acontecem.
+ * Bar, restaurante, casa de shows, praça, clube: onde os eventos acontecem. Com horário semanal,
+ * aparece em "Abertos agora" mesmo sem evento.
  *
  * @property int $id
  * @property int $cidade_id
@@ -41,6 +43,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property CarbonImmutable|null $updated_at
  * @property CarbonImmutable|null $deleted_at
  * @property-read Cidade $cidade
+ * @property-read Collection<int, LocalHorario> $horarios
  */
 #[Fillable([
     'cidade_id', 'nome', 'slug', 'descricao', 'cep', 'logradouro', 'numero', 'bairro', 'localizacao',
@@ -90,6 +93,16 @@ final class Local extends Model
     public function eventos(): HasMany
     {
         return $this->hasMany(Evento::class);
+    }
+
+    /**
+     * Horário semanal de funcionamento, na ordem da semana.
+     *
+     * @return HasMany<LocalHorario, $this>
+     */
+    public function horarios(): HasMany
+    {
+        return $this->hasMany(LocalHorario::class)->orderBy('dia_semana')->orderBy('abre');
     }
 
     /**

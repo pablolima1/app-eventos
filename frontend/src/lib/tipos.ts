@@ -18,6 +18,12 @@ export type FiltrosAgenda = {
     gratuito: boolean;
 };
 
+/** Região da agenda: a cidade escolhida (com o raio dela) ou a posição da pessoa. */
+export type RegiaoAgenda = Pick<
+    FiltrosAgenda,
+    'cidade' | 'latitude' | 'longitude'
+>;
+
 export type RespostaPresenca = {
     presenca: App.Data.MinhaPresencaData;
     total_vou: number;

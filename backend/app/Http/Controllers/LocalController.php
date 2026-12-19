@@ -62,7 +62,7 @@ final class LocalController extends Controller
     {
         Gate::authorize('update', $local);
 
-        $local->load('cidade');
+        $local->load(['cidade', 'horarios']);
 
         return Inertia::render('locais/edit', [
             'local' => LocalData::fromModel($local),

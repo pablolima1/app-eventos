@@ -8,11 +8,13 @@ use App\Models\Categoria;
 use App\Models\Cidade;
 use App\Models\Evento;
 use App\Models\Local;
+use App\Models\LocalHorario;
 use App\Models\Presenca;
 use App\Models\User;
 use App\Repositories\Contracts\PresencaRepositoryInterface;
 use App\Services\ImagemService;
 use App\Services\TermometroService;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Seeder;
 use Illuminate\Http\UploadedFile;
 
@@ -36,6 +38,7 @@ class DemoSeeder extends Seeder
 
         Cidade::query()->get()->each(function (Cidade $cidade) use ($categorias, $atracoes, $usuarios): void {
             $locais = Local::factory()->count(3)->for($cidade)->create();
+            $this->horarioDeDemonstracao($locais);
 
             $locais->each(function (Local $local, int $i) use ($categorias, $atracoes, $usuarios): void {
                 if ($i !== 2) {
@@ -142,5 +145,24 @@ class DemoSeeder extends Seeder
         };
 
         return [$this->canal(($r + $m) * 255), $this->canal(($g + $m) * 255), $this->canal(($b + $m) * 255)];
+    }
+
+    /**
+     * Horário semanal para "Abertos agora": um bar que abre todo dia à tarde (aparece quase a
+     * qualquer hora) e um restaurante com almoço e jantar. O terceiro local fica sem horário,
+     * como uma casa que só abre em dia de evento.
+     *
+     * @param  EloquentCollection<int, Local>  $locais
+     */
+    private function horarioDeDemonstracao(EloquentCollection $locais): void
+    {
+        foreach (range(0, 6) as $dia) {
+            LocalHorario::factory()->for($locais[0])->create(['dia_semana' => $dia, 'abre' => '16:00', 'fecha' => '02:00']);
+
+            if ($dia !== 1) {
+                LocalHorario::factory()->for($locais[1])->create(['dia_semana' => $dia, 'abre' => '11:00', 'fecha' => '15:00']);
+                LocalHorario::factory()->for($locais[1])->create(['dia_semana' => $dia, 'abre' => '19:00', 'fecha' => '23:00']);
+            }
+        }
     }
 }

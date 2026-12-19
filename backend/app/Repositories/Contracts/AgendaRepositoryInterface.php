@@ -6,11 +6,13 @@ namespace App\Repositories\Contracts;
 
 use App\Data\AgendaFiltrosData;
 use App\Models\Evento;
+use App\Models\Local;
 use App\Repositories\Eloquent\AgendaRepository;
 use App\Support\Coordenadas;
 use App\Support\JanelaAgenda;
 use Illuminate\Container\Attributes\Bind;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Consultas da agenda pública do app (só eventos visíveis ao público).
@@ -46,4 +48,20 @@ interface AgendaRepositoryInterface
      * @return array{generos: array<string, int>, idades: array<int, int>}
      */
     public function contagemDoPublico(Evento $evento): array;
+
+    /**
+     * Locais com horário semanal cadastrado, em cidades ativas, com `cidade` e `horarios`. Com
+     * `centro`, só os locais a até `raioKm` dele, com a distância em `distancia_m`.
+     *
+     * @return Collection<int, Local>
+     */
+    public function locaisComHorario(?Coordenadas $centro, int $raioKm): Collection;
+
+    /**
+     * Primeiro evento publicado de cada local dentro da janela, indexado pelo id do local.
+     *
+     * @param  list<int>  $localIds
+     * @return array<int, Evento>
+     */
+    public function primeiroEventoPorLocal(array $localIds, JanelaAgenda $janela): array;
 }

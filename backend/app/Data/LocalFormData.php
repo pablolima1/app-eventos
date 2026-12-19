@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Support\Coordenadas;
+use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 
 /**
@@ -13,6 +14,9 @@ use Spatie\LaravelData\Data;
  */
 final class LocalFormData extends Data
 {
+    /**
+     * @param  list<LocalHorarioData>  $horarios  Horário semanal de funcionamento (vazio = sem horário fixo)
+     */
     public function __construct(
         public int $cidade_id,
         public string $nome,
@@ -27,10 +31,12 @@ final class LocalFormData extends Data
         public ?string $telefone,
         public bool $parceiro,
         public bool $verificado,
+        #[DataCollectionOf(LocalHorarioData::class)]
+        public array $horarios = [],
     ) {}
 
     /**
-     * Atributos para preencher o Model (o slug é definido pelo LocalService).
+     * Atributos para preencher o Model (o slug é definido pelo LocalService; os horários são gravados à parte).
      *
      * @return array<string, mixed>
      */

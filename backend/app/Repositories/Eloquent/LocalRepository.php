@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Repositories\Eloquent;
 
 use App\Data\LocalFiltrosData;
+use App\Data\LocalHorarioData;
 use App\Enums\StatusEvento;
 use App\Models\Local;
 use App\Repositories\Contracts\LocalRepositoryInterface;
@@ -65,6 +66,17 @@ final class LocalRepository implements LocalRepositoryInterface
     public function delete(Local $local): void
     {
         $local->delete();
+    }
+
+    public function replaceHorarios(Local $local, array $horarios): void
+    {
+        $local->horarios()->delete();
+        $local->horarios()->createMany(array_map(fn (LocalHorarioData $horario): array => [
+            'dia_semana' => $horario->dia_semana,
+            'abre' => $horario->abre,
+            'fecha' => $horario->fecha,
+        ], $horarios));
+        $local->unsetRelation('horarios');
     }
 
     public function slugExists(int $cidadeId, string $slug, ?int $ignorarId = null): bool

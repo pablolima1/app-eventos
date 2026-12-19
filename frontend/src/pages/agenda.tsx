@@ -20,6 +20,7 @@ import {
     EventoCardDestaque,
     EventoCardEsqueleto,
 } from '@/components/evento-card';
+import { LocaisAbertos } from '@/components/locais-abertos';
 import { Painel } from '@/components/painel';
 import { useAoAparecer } from '@/hooks/use-ao-aparecer';
 import { ApiError } from '@/lib/api';
@@ -27,6 +28,7 @@ import {
     useAgenda,
     useCategorias,
     useCidades,
+    useLocaisAbertos,
     usePerfil,
 } from '@/lib/consultas';
 import { diaRelativo } from '@/lib/formatters';
@@ -105,7 +107,20 @@ export default function AgendaPage() {
         gratuito,
     };
 
-    const agenda = useAgenda(filtros, pertoDeMim || slugCidade !== null);
+    const temRegiao = pertoDeMim || slugCidade !== null;
+    const agenda = useAgenda(filtros, temRegiao);
+    // Bares e restaurantes abertos só em "Hoje" e sem filtro de evento (categoria ou grátis).
+    const mostrarAbertos = periodo === 'hoje' && !categoria && !gratuito;
+    const abertos = useLocaisAbertos(
+        {
+            cidade: filtros.cidade,
+            latitude: filtros.latitude,
+            longitude: filtros.longitude,
+        },
+        mostrarAbertos && temRegiao,
+    );
+    const locaisAbertos = mostrarAbertos ? (abertos.data ?? []) : [];
+    const temAbertos = locaisAbertos.length > 0;
     const eventos = useMemo(
         () => agenda.data?.pages.flatMap((pagina) => pagina.data) ?? [],
         [agenda.data],
@@ -256,6 +271,14 @@ export default function AgendaPage() {
                     agenda.isPlaceholderData && 'opacity-60',
                 )}
             >
+                <LocaisAbertos locais={locaisAbertos} />
+
+                {temAbertos && !agenda.isError && (
+                    <h2 className="px-2 pb-1 font-display text-lg font-bold">
+                        Eventos de hoje
+                    </h2>
+                )}
+
                 {agenda.isPending ? (
                     <div className="space-y-2 px-2">
                         <EventoCardEsqueleto destaque />
@@ -281,6 +304,14 @@ export default function AgendaPage() {
                             Tentar de novo
                         </Botao>
                     </EstadoVazio>
+                ) : eventos.length === 0 && temAbertos ? (
+                    <>
+                        <p className="mx-2 mb-4 rounded-2xl bg-surface px-4 py-3 text-sm text-muted">
+                            Nenhum evento especial hoje. Os bares e restaurantes
+                            acima estão abertos.
+                        </p>
+                        <ConviteDivulgar />
+                    </>
                 ) : eventos.length === 0 ? (
                     <EstadoVazio
                         icone={CalendarX2}

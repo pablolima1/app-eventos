@@ -14,6 +14,7 @@ use App\Support\Imagem;
 use App\Support\Slug;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -51,11 +52,16 @@ final class LocalService
 
     public function criar(LocalFormData $dados, ?UploadedFile $capa = null): Local
     {
-        return $this->imagemService->aplicar(null, $capa, false, self::PASTA_CAPAS, fn (?Imagem $imagem): Local => $this->localRepository->create([
-            ...$dados->toModelAttributes(),
-            'capa' => $imagem,
-            'slug' => $this->slugUnico($dados->cidade_id, $dados->nome),
-        ]));
+        return $this->imagemService->aplicar(null, $capa, false, self::PASTA_CAPAS, fn (?Imagem $imagem): Local => DB::transaction(function () use ($dados, $imagem): Local {
+            $local = $this->localRepository->create([
+                ...$dados->toModelAttributes(),
+                'capa' => $imagem,
+                'slug' => $this->slugUnico($dados->cidade_id, $dados->nome),
+            ]);
+            $this->localRepository->replaceHorarios($local, $dados->horarios);
+
+            return $local;
+        }));
     }
 
     /**
@@ -71,7 +77,12 @@ final class LocalService
             $atributos['slug'] = $this->slugUnico($dados->cidade_id, $dados->nome, $local->id);
         }
 
-        return $this->imagemService->aplicar($local->capa, $capa, $removerCapa, self::PASTA_CAPAS, fn (?Imagem $imagem): Local => $this->localRepository->update($local, [...$atributos, 'capa' => $imagem]));
+        return $this->imagemService->aplicar($local->capa, $capa, $removerCapa, self::PASTA_CAPAS, fn (?Imagem $imagem): Local => DB::transaction(function () use ($local, $atributos, $imagem, $dados): Local {
+            $local = $this->localRepository->update($local, [...$atributos, 'capa' => $imagem]);
+            $this->localRepository->replaceHorarios($local, $dados->horarios);
+
+            return $local;
+        }));
     }
 
     /**

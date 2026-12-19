@@ -63,6 +63,10 @@ final class LocalRequest extends FormRequest
             'verificado' => ['boolean'],
             'capa' => ['nullable', File::image()->types(['jpg', 'jpeg', 'png', 'webp'])->max(15 * 1024)->dimensions(Rule::dimensions()->minWidth(600))],
             'remover_capa' => ['boolean'],
+            'horarios' => ['array', 'max:28'],
+            'horarios.*.dia_semana' => ['required', 'integer', 'between:0,6'],
+            'horarios.*.abre' => ['required', 'date_format:H:i'],
+            'horarios.*.fecha' => ['required', 'date_format:H:i'],
         ];
     }
 
@@ -76,12 +80,17 @@ final class LocalRequest extends FormRequest
             'cep' => 'CEP',
             'numero' => 'número',
             'descricao' => 'descrição',
+            'horarios.*.abre' => 'horário de abertura',
+            'horarios.*.fecha' => 'horário de fechamento',
         ];
     }
 
+    /**
+     * Formulário enviado como multipart (por causa da foto): sem horários, `horarios` nem chega.
+     */
     public function toData(): LocalFormData
     {
-        return LocalFormData::from($this->validated());
+        return LocalFormData::from(['horarios' => [], ...$this->validated()]);
     }
 
     /**

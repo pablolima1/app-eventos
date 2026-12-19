@@ -201,6 +201,11 @@ fonte_url: string | null,
 categoria_ids: number[],
 atracao_ids: number[],
 };
+export type EventoHojeData = {
+slug: string,
+titulo: string,
+inicia_em: string,
+};
 export type EventoResumoData = {
 slug: string,
 titulo: string,
@@ -232,6 +237,15 @@ largura: number,
 altura: number,
 cor: string,
 };
+export type LocalAbertoData = {
+local: App.Data.LocalResumoData,
+aberto_agora: boolean,
+abre_em: string,
+fecha_em: string,
+horarios: App.Data.LocalHorarioData[],
+evento_hoje: App.Data.EventoHojeData | null,
+distancia_m: number | null,
+};
 export type LocalData = {
 id: number,
 cidade_id: number,
@@ -250,6 +264,7 @@ telefone: string | null,
 parceiro: boolean,
 verificado: boolean,
 eventos_count: number | null,
+horarios: App.Data.LocalHorarioData[],
 };
 export type LocalFiltrosData = {
 busca: string | null,
@@ -271,6 +286,12 @@ instagram: string | null,
 telefone: string | null,
 parceiro: boolean,
 verificado: boolean,
+horarios: App.Data.LocalHorarioData[],
+};
+export type LocalHorarioData = {
+dia_semana: number,
+abre: string,
+fecha: string,
 };
 export type LocalResumoData = {
 slug: string,
