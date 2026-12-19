@@ -28,3 +28,21 @@ export function useCidadeEscolhida(): [string | null, (valor: string) => void] {
 
     return [valor, definir];
 }
+
+const CHAVE_CARD_SOCIAL = 'preferencias.card-social-fechado-em';
+
+/** Quando a pessoa fechou o card social da agenda (ISO), ou null. Fica salvo no aparelho. */
+export function useCardSocialFechado(): [string | null, () => void] {
+    const valor = useSyncExternalStore(
+        assinar,
+        () => ler(CHAVE_CARD_SOCIAL),
+        () => null,
+    );
+
+    const fechar = useCallback(() => {
+        gravar(CHAVE_CARD_SOCIAL, new Date().toISOString());
+        ouvintes.forEach((ouvinte) => ouvinte());
+    }, []);
+
+    return [valor, fechar];
+}

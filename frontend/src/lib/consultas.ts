@@ -234,11 +234,12 @@ export function usePessoa(publicId: string | null) {
     });
 }
 
-export function useSeguindo() {
+export function useSeguindo(habilitada = true) {
     return useQuery({
         queryKey: chaves.seguindo,
         queryFn: ({ signal }) =>
             api<Paginado<App.Data.PessoaData>>('/eu/seguindo', { signal }),
+        enabled: habilitada,
     });
 }
 
@@ -506,6 +507,8 @@ export function useSair() {
             definirToken(null);
             cliente.removeQueries({ queryKey: chaves.perfil });
             cliente.removeQueries({ queryKey: chaves.minhaAgenda });
+            cliente.removeQueries({ queryKey: chaves.seguindo });
+            cliente.removeQueries({ queryKey: chaves.seguidores });
             void cliente.invalidateQueries({ queryKey: ['evento'] });
         },
     });

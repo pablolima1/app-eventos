@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Fragment, useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { toast } from 'sonner';
 import { Botao, Girando } from '@/components/botao';
@@ -21,6 +22,7 @@ import {
     EventoCardEsqueleto,
     EventoCardLocal,
 } from '@/components/evento-card';
+import { CardSocial } from '@/components/card-social';
 import { LocaisAbertos } from '@/components/locais-abertos';
 import { Painel } from '@/components/painel';
 import { useAoAparecer } from '@/hooks/use-ao-aparecer';
@@ -357,6 +359,7 @@ export default function AgendaPage() {
                                 periodo={periodo}
                                 misturaLocais={misturaLocais}
                                 prioridade
+                                cardSocial={<CardSocial />}
                             />
                         ) : (
                             <p className="mx-2 rounded-2xl bg-surface px-4 py-3 text-sm text-muted">
@@ -378,6 +381,11 @@ export default function AgendaPage() {
                                     periodo={periodo}
                                     misturaLocais={misturaLocais}
                                     prioridade={daCidade.length === 0}
+                                    cardSocial={
+                                        daCidade.length === 0 ? (
+                                            <CardSocial />
+                                        ) : null
+                                    }
                                 />
                             </>
                         )}
@@ -457,11 +465,14 @@ function GrupoDeEventos({
     periodo,
     misturaLocais,
     prioridade,
+    cardSocial = null,
 }: {
     eventos: App.Data.EventoResumoData[];
     periodo: App.Enums.PeriodoAgenda;
     misturaLocais: boolean;
     prioridade: boolean;
+    /** Card social no meio da lista: depois do 3º item (ou no fim, se a lista for menor). */
+    cardSocial?: ReactNode;
 }) {
     const destaques = eventos.filter((evento) => evento.em_destaque);
     const demais = eventos.filter((evento) => !evento.em_destaque);
@@ -514,10 +525,15 @@ function GrupoDeEventos({
                                     />
                                 )}
                             </li>
+                            {cardSocial &&
+                                i === Math.min(2, demais.length - 1) && (
+                                    <li>{cardSocial}</li>
+                                )}
                         </Fragment>
                     );
                 })}
             </ul>
+            {cardSocial && demais.length === 0 && cardSocial}
         </>
     );
 }

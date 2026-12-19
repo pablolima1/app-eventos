@@ -323,6 +323,7 @@ function Detalhe({ detalhe }: { detalhe: App.Data.EventoDetalheData }) {
                 <QuemVai
                     slug={evento.slug}
                     total={evento.total_vou + evento.total_talvez}
+                    podeConfirmar={!cancelado && !encerrado}
                 />
 
                 <PerfilDoPublico perfil={detalhe.perfil_publico} />
@@ -536,7 +537,16 @@ function Descricao({ texto }: { texto: string }) {
     );
 }
 
-function QuemVai({ slug, total }: { slug: string; total: number }) {
+function QuemVai({
+    slug,
+    total,
+    podeConfirmar,
+}: {
+    slug: string;
+    total: number;
+    /** Sem ninguém confirmado, convida a ser o primeiro (só se ainda dá para confirmar). */
+    podeConfirmar: boolean;
+}) {
     const token = useToken();
     const location = window.location.pathname;
     const pessoas = useQuemVai(slug, token !== null && total > 0);
@@ -546,7 +556,13 @@ function QuemVai({ slug, total }: { slug: string; total: number }) {
     const lista = pessoas.data?.data ?? [];
 
     if (total === 0) {
-        return null;
+        return podeConfirmar ? (
+            <Secao titulo="Quem vai">
+                <p className="rounded-3xl bg-surface p-4 text-sm text-muted">
+                    Ninguém confirmou ainda. Seja o primeiro e chame a galera!
+                </p>
+            </Secao>
+        ) : null;
     }
 
     return (

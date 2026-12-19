@@ -1,5 +1,11 @@
 import { OTPInput } from 'input-otp';
-import { ArrowLeft, MailCheck } from 'lucide-react';
+import {
+    ArrowLeft,
+    CalendarCheck,
+    MailCheck,
+    MessageCircle,
+    Users,
+} from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -21,6 +27,13 @@ import { destinoSeguro, rotas } from '@/lib/rotas';
 import { cn, vibrar } from '@/lib/utils';
 
 const ESPERA_REENVIO = 60;
+
+/** O que a pessoa ganha ao entrar: a hora de mostrar o lado social do app. */
+const GANHOS = [
+    { icone: CalendarCheck, texto: 'Confirme presença nos rolês' },
+    { icone: Users, texto: 'Veja quais amigos vão em cada lugar' },
+    { icone: MessageCircle, texto: 'Chame a galera e combine o rolê' },
+];
 const FORMATO_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -155,7 +168,20 @@ export default function EntrarPage() {
                         <h1 className="font-display text-4xl leading-tight font-extrabold tracking-tight">
                             Bora entrar?
                         </h1>
-                        <p className="mt-2 text-muted">
+                        <ul className="mt-5 space-y-2.5">
+                            {GANHOS.map(({ icone: Icone, texto }) => (
+                                <li
+                                    key={texto}
+                                    className="flex items-center gap-3 text-sm font-medium"
+                                >
+                                    <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-primary">
+                                        <Icone className="size-4" />
+                                    </span>
+                                    {texto}
+                                </li>
+                            ))}
+                        </ul>
+                        <p className="mt-5 text-sm text-muted">
                             Sem senha: entre com o Google ou receba um código no
                             seu e-mail.
                         </p>
